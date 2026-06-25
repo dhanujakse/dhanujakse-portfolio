@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Energy Waste Detection — Dhanuja K S E</title>
+  <meta name="description" content="Machine learning models detecting energy waste in healthcare systems.">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <!-- HEADER & NAVIGATION -->
+  <header id="header" class="scrolled">
+    <div class="container">
+      <a href="../index.html" class="logo">DHANUJA<span>KSE</span></a>
+      <ul class="nav-links" id="nav-menu">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="../index.html#about">About</a></li>
+        <li><a href="../index.html#experience">Experience</a></li>
+        <li><a href="../index.html#projects" class="active">Projects</a></li>
+        <li><a href="../research.html">Research</a></li>
+        <li><a href="../leadership.html">Leadership</a></li>
+        <li><a href="../index.html#contact">Contact</a></li>
+      </ul>
+      <div style="display: flex; align-items: center; gap: 15px;">
+        <button class="theme-toggle" id="theme-btn" aria-label="Toggle Theme">
+          <svg class="sun-icon" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg class="moon-icon" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- SUBPAGE HERO -->
+  <section class="subpage-hero">
+    <div class="container">
+      <div class="subpage-header reveal">
+        <h1 class="subpage-title">Healthcare Energy Waste Detection</h1>
+        <p style="font-size: 1.15rem; color: var(--text-muted); font-weight: 500;">Predictive sustainability analyzer. Deploys Random Forest, SVM, and Logistic Regression models to identify energy waste spikes in clinic infrastructure.</p>
+        
+        <div class="subpage-meta">
+          <div class="subpage-meta-item">
+            <span>Stack:</span>
+            <strong>Python / Scikit-learn / Random Forest / SVM / Pandas</strong>
+          </div>
+          <div class="subpage-meta-item">
+            <span>Link:</span>
+            <a href="https://github.com/dhanujakse/Intelligent-Detection-and-Elimination-of-Energy-Waste-in-Healthcare-Facilities" target="_blank">GitHub Repository</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SUBPAGE CONTENT -->
+  <section class="subpage-content">
+    <div class="container">
+      <div class="content-grid reveal">
+        <div class="content-body">
+          <div>
+            <h2 style="font-size: 1.4rem; margin-bottom: 10px; color: var(--text);">Overview</h2>
+            <p style="color: var(--text-muted);">
+              This project is a predictive modeling system designed to isolate energy waste occurrences inside clinical campuses. The models process environmental conditions and power usage records, highlighting system anomalies with 99.95% accuracy.
+            </p>
+          </div>
+
+          <div>
+            <h2 style="font-size: 1.4rem; margin-bottom: 10px; color: var(--text);">Problem Statement</h2>
+            <p style="color: var(--text-muted);">
+              Healthcare installations operate HVAC and lighting systems 24/7. Due to mechanical inefficiencies and empty spaces, massive amounts of energy are wasted, swelling operational costs and carbon emissions.
+            </p>
+          </div>
+
+          <div>
+            <h2 style="font-size: 1.4rem; margin-bottom: 10px; color: var(--text);">Solution</h2>
+            <p style="color: var(--text-muted);">
+              We built an analytical processing framework. The platform aggregates logs from lighting nodes, HVAC meters, and occupancy sensors. I cleaned the dataset using Pandas, engineered temporal features (working hour indicators), and compared Random Forest, SVM, and Logistic Regression algorithms. The Random Forest model achieved 99.95% accuracy in flagging system waste events, supporting immediate facility modifications.
+            </p>
+          </div>
+
+          <div>
+            <h2 style="font-size: 1.4rem; margin-bottom: 10px; color: var(--text);">Features</h2>
+            <ul style="list-style-type: square; padding-left: 20px; color: var(--text-muted); display: flex; flex-direction: column; gap: 8px;">
+              <li>Comparative classifier metrics dashboard (Random Forest vs Logistic Regression vs SVM).</li>
+              <li>Estimated energy waste (kWh) and cost calculations displayed on metrics reports.</li>
+              <li>Temporal occupancy logs parsing.</li>
+              <li>Automated warning logs marking HVAC systems running in zero-occupancy zones.</li>
+            </ul>
+          </div>
+
+          <div>
+            <h2 style="font-size: 1.4rem; margin-bottom: 10px; color: var(--text);">Challenges &amp; Optimizations</h2>
+            <p style="color: var(--text-muted);">
+              <strong>Highly correlated features:</strong> HVAC power correlates strongly with outdoor temperature, which can distort standard linear regressions. I applied PCA (Principal Component Analysis) to reduce dimensionality and used non-linear ensemble models like Random Forest to retain complex interactions.
+            </p>
+          </div>
+
+          <div>
+            <h2 style="font-size: 1.4rem; margin-bottom: 10px; color: var(--text);">Future Scope</h2>
+            <p style="color: var(--text-muted);">
+              Integrate real-time stream data from BACnet smart building systems to support dynamic automated shutdowns.
+            </p>
+          </div>
+        </div>
+
+        <div class="content-sidebar">
+          <div class="sidebar-widget">
+            <h3 class="widget-title">Technologies Used</h3>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+              <span class="badge badge-primary">Random Forest</span>
+              <span class="badge badge-primary">SVM</span>
+              <span class="badge badge-primary">Scikit-learn</span>
+              <span class="badge">Python</span>
+              <span class="badge">Pandas / NumPy</span>
+              <span class="badge">Data Analysis</span>
+            </div>
+          </div>
+
+          <div class="sidebar-widget">
+            <h3 class="widget-title">Repository Link</h3>
+            <a href="https://github.com/dhanujakse/Intelligent-Detection-and-Elimination-of-Energy-Waste-in-Healthcare-Facilities" target="_blank" class="btn btn-primary" style="width: 100%; justify-content: center;">
+              Open on GitHub
+            </a>
+          </div>
+
+          <div class="sidebar-widget">
+            <h3 class="widget-title">Model Comparison</h3>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Algorithm</th>
+                    <th>Accuracy Score</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Random Forest</strong></td>
+                    <td><strong>99.95%</strong></td>
+                  </tr>
+                  <tr>
+                    <td>SVM</td>
+                    <td>96.12%</td>
+                  </tr>
+                  <tr>
+                    <td>Logistic Regression</td>
+                    <td>92.40%</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="container">
+      <p>&copy; 2026 Dhanuja K S E. All rights reserved.</p>
+      <p>Designed and developed by Dhanuja K S E.</p>
+    </div>
+  </footer>
+
+  <!-- Core JavaScript -->
+  <script src="../js/main.js"></script>
+</body>
+</html>

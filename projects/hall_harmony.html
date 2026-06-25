@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hall Harmony Planner — Dhanuja K S E</title>
+  <meta name="description" content="Automated exam hall and invigilation allocation portal details.">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <!-- HEADER & NAVIGATION -->
+  <header id="header" class="scrolled">
+    <div class="container">
+      <a href="../index.html" class="logo">DHANUJA<span>KSE</span></a>
+      <ul class="nav-links" id="nav-menu">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="../index.html#about">About</a></li>
+        <li><a href="../index.html#experience">Experience</a></li>
+        <li><a href="../index.html#projects" class="active">Projects</a></li>
+        <li><a href="../research.html">Research</a></li>
+        <li><a href="../leadership.html">Leadership</a></li>
+        <li><a href="../index.html#contact">Contact</a></li>
+      </ul>
+      <div style="display: flex; align-items: center; gap: 15px;">
+        <button class="theme-toggle" id="theme-btn" aria-label="Toggle Theme">
+          <svg class="sun-icon" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg class="moon-icon" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- SUBPAGE HERO -->
+  <section class="subpage-hero">
+    <div class="container">
+      <div class="subpage-header reveal">
+        <h1 class="subpage-title">Hall Harmony Planner</h1>
+        <p style="font-size: 1.15rem; color: var(--text-muted); font-weight: 500;">Exam Management System. Automates hall bookings, seating distributions, and staff schedules to eliminate overlaps.</p>
+        
+        <div class="subpage-meta">
+          <div class="subpage-meta-item">
+            <span>Stack:</span>
+            <strong>React / JavaScript / TypeScript / Algorithms</strong>
+          </div>
+          <div class="subpage-meta-item">
+            <span>Link:</span>
+            <a href="https://github.com/dhanujakse/SRM_hallplaner" target="_blank">GitHub Repository</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SUBPAGE CONTENT -->
+  <section class="subpage-content">
+    <div class="container">
+      <div class="content-grid reveal">
+        <div class="content-body">
+          <div>
+            <h2 style="font-size: 1.4rem; margin-bottom: 10px; color: var(--text);">Overview</h2>
+            <p style="color: var(--text-muted);">
+              Hall Harmony Planner is a web platform deployed internally at our campus. It optimizes examination operations by digitizing and automating administrative processes, reducing scheduling time by 80%.
+            </p>
+          </div>
+
+          <div>
+            <h2 style="font-size: 1.4rem; margin-bottom: 10px; color: var(--text);">Problem Statement</h2>
+            <p style="color: var(--text-muted);">
+              Every semester, compiling exam seating maps for thousands of students across dozens of rooms takes academic departments days of manual mapping, frequently introducing room over-allocation errors and staff calendar collisions.
+            </p>
+          </div>
+
+          <div>
+            <h2 style="font-size: 1.4rem; margin-bottom: 10px; color: var(--text);">Solution</h2>
+            <p style="color: var(--text-muted);">
+              Developed an optimization engine using JavaScript/TypeScript. The algorithm accepts spreadsheets containing student rosters, invigilator lists, and classroom seat grids. It executes iterative constraint evaluations (ensuring students writing the same test are separated and invigilator loads are balanced), rendering visual, printable PDFs of seating arrangements.
+            </p>
+          </div>
+
+          <div>
+            <h2 style="font-size: 1.4rem; margin-bottom: 10px; color: var(--text);">Features</h2>
+            <ul style="list-style-type: square; padding-left: 20px; color: var(--text-muted); display: flex; flex-direction: column; gap: 8px;">
+              <li>Dynamic seat allocation matrix generation, sorting students by department and roll numbers.</li>
+              <li>Roster assignment preventing invigilator scheduling overlaps.</li>
+              <li>Spreadsheet importer supporting standard CSV formats.</li>
+              <li>PDF export yielding ready-to-print door seating posters.</li>
+            </ul>
+          </div>
+
+          <div>
+            <h2 style="font-size: 1.4rem; margin-bottom: 10px; color: var(--text);">Challenges &amp; Optimizations</h2>
+            <p style="color: var(--text-muted);">
+              <strong>Handling irregular room shapes:</strong> Standard algorithms assume rectangular desks. I structured the database to record desks as coordinate grids, allowing admins to exclude disabled seats or structural columns from the allocation run.
+            </p>
+          </div>
+
+          <div>
+            <h2 style="font-size: 1.4rem; margin-bottom: 10px; color: var(--text);">Future Scope</h2>
+            <p style="color: var(--text-muted);">
+              Integrate email triggers that automatically send schedule calendar alerts and seating map links to student emails.
+            </p>
+          </div>
+        </div>
+
+        <div class="content-sidebar">
+          <div class="sidebar-widget">
+            <h3 class="widget-title">Technologies Used</h3>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+              <span class="badge badge-primary">React</span>
+              <span class="badge badge-primary">TypeScript</span>
+              <span class="badge badge-primary">JavaScript</span>
+              <span class="badge">Optimization Algorithms</span>
+              <span class="badge">CSS Grid Layout</span>
+            </div>
+          </div>
+
+          <div class="sidebar-widget">
+            <h3 class="widget-title">Repository Link</h3>
+            <a href="https://github.com/dhanujakse/SRM_hallplaner" target="_blank" class="btn btn-primary" style="width: 100%; justify-content: center;">
+              Open on GitHub
+            </a>
+          </div>
+
+          <div class="sidebar-widget">
+            <h3 class="widget-title">Performance Benefits</h3>
+            <div style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
+              <p><strong>Planning Time:</strong> Down from 3 days to 5 minutes</p>
+              <p><strong>Seat Conflict Rate:</strong> 0%</p>
+              <p><strong>Format Export:</strong> CSV and PDF</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROJECT GALLERY -->
+  <section id="gallery" style="background-color: var(--bg-card); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+    <div class="container">
+      <h2 style="font-size: 1.4rem; margin-bottom: 24px; color: var(--text);">Project Gallery</h2>
+      <div class="grid-2">
+        <div style="background-color: var(--bg); border: 1px solid var(--border); padding: 10px; border-radius: 6px; text-align: center; box-shadow: 0 4px 10px var(--shadow);">
+          <img src="../project images/hall_harmony-1.jpeg" alt="Hall Harmony Seating Grid Planner" style="width: 100%; border-radius: 4px; display: block;">
+        </div>
+        <div style="background-color: var(--bg); border: 1px solid var(--border); padding: 10px; border-radius: 6px; text-align: center; box-shadow: 0 4px 10px var(--shadow);">
+          <img src="../project images/hall_harmony-2.jpeg" alt="Hall Harmony Invigilator Duty Roster" style="width: 100%; border-radius: 4px; display: block;">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="container">
+      <p>&copy; 2026 Dhanuja K S E. All rights reserved.</p>
+      <p>Designed and developed by Dhanuja K S E.</p>
+    </div>
+  </footer>
+
+  <!-- Core JavaScript -->
+  <script src="../js/main.js"></script>
+</body>
+</html>

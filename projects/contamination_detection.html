@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Contamination Detection Water Tanks — Dhanuja K S E</title>
+  <meta name="description" content="AI-powered biological contamination detection system in water tanks.">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <!-- HEADER & NAVIGATION -->
+  <header id="header" class="scrolled">
+    <div class="container">
+      <a href="../index.html" class="logo">DHANUJA<span>KSE</span></a>
+      <ul class="nav-links" id="nav-menu">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="../index.html#about">About</a></li>
+        <li><a href="../index.html#experience">Experience</a></li>
+        <li><a href="../index.html#projects" class="active">Projects</a></li>
+        <li><a href="../research.html">Research</a></li>
+        <li><a href="../leadership.html">Leadership</a></li>
+        <li><a href="../index.html#contact">Contact</a></li>
+      </ul>
+      <div style="display: flex; align-items: center; gap: 15px;">
+        <button class="theme-toggle" id="theme-btn" aria-label="Toggle Theme">
+          <svg class="sun-icon" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg class="moon-icon" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- SUBPAGE HERO -->
+  <section class="subpage-hero">
+    <div class="container">
+      <div class="subpage-header reveal">
+        <h1 class="subpage-title">AI Contamination Detection Water Tanks</h1>
+        <p style="font-size: 1.15rem; color: var(--text-muted); font-weight: 500;">IoT-enabled water quality inspection network. YOLOv8 model deployed alongside ESP32 cameras to detect water pollutants in real-time with 95% accuracy.</p>
+        
+        <div class="subpage-meta">
+          <div class="subpage-meta-item">
+            <span>Stack:</span>
+            <strong>YOLOv8 / OpenCV / ESP32-Cam / Python</strong>
+          </div>
+          <div class="subpage-meta-item">
+            <span>Link:</span>
+            <a href="https://github.com/dhanujakse/ai-powered-bio-contamination-detection-platform-in-water-tanks" target="_blank">GitHub Repository</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SUBPAGE CONTENT -->
+  <section class="subpage-content">
+    <div class="container">
+      <div class="content-grid reveal">
+        <div class="content-body">
+          <div>
+            <h2 style="font-size: 1.4rem; margin-bottom: 10px; color: var(--text);">Overview</h2>
+            <p style="color: var(--text-muted);">
+              This project is an AI-powered camera monitoring network that inspects overhead water tanks for organic contamination, animal intrusions, and debris. It has been demonstrated in live public expos, showing 95% classification accuracy under varying water turbidity conditions.
+            </p>
+          </div>
+
+          <div>
+            <h2 style="font-size: 1.4rem; margin-bottom: 10px; color: var(--text);">Problem Statement</h2>
+            <p style="color: var(--text-muted);">
+              Drinking water reservoirs in schools and residential compounds are frequently contaminated by bird droppings, algae growth, or insects. Regular tests require manual lab analysis, which can take days, leaving communities exposed to biological contamination.
+            </p>
+          </div>
+
+          <div>
+            <h2 style="font-size: 1.4rem; margin-bottom: 10px; color: var(--text);">Solution</h2>
+            <p style="color: var(--text-muted);">
+              I deployed waterproof ESP32-CAM nodes inside overhead test tanks. The nodes capture image frames periodically and upload them to a centralized Raspberry Pi host. The host executes a custom-trained YOLOv8 convolutional network to identify algae blobs, floating matter, and structural debris, pushing instant email alerts when thresholds are breached.
+            </p>
+          </div>
+
+          <div>
+            <h2 style="font-size: 1.4rem; margin-bottom: 10px; color: var(--text);">Features</h2>
+            <ul style="list-style-type: square; padding-left: 20px; color: var(--text-muted); display: flex; flex-direction: column; gap: 8px;">
+              <li>Real-time image classification using a lightweight custom YOLOv8 model.</li>
+              <li>ESP32 camera sleep-and-wake routines minimizing battery draw.</li>
+              <li>Contamination visual bounding box highlights displayed on a local server panel.</li>
+              <li>Instant email alerts with captured image attachments of contamination events.</li>
+            </ul>
+          </div>
+
+          <div>
+            <h2 style="font-size: 1.4rem; margin-bottom: 10px; color: var(--text);">Challenges &amp; Optimizations</h2>
+            <p style="color: var(--text-muted);">
+              <strong>Dim lighting and reflection:</strong> Water reflection and dark conditions caused high false-positive rates. I resolved this by designing an automated led-flash sync routine via GPIO and configuring adaptive histogram equalization on frames using OpenCV before running model inference.
+            </p>
+          </div>
+
+          <div>
+            <h2 style="font-size: 1.4rem; margin-bottom: 10px; color: var(--text);">Future Scope</h2>
+            <p style="color: var(--text-muted);">
+              Implement edge-optimized TensorFlow Lite models directly onto ESP32-S3 boards, eliminating the need for a secondary local Raspberry Pi processing gateway.
+            </p>
+          </div>
+        </div>
+
+        <div class="content-sidebar">
+          <div class="sidebar-widget">
+            <h3 class="widget-title">Technologies Used</h3>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+              <span class="badge badge-primary">YOLOv8</span>
+              <span class="badge badge-primary">OpenCV</span>
+              <span class="badge badge-primary">ESP32-CAM</span>
+              <span class="badge">Python</span>
+              <span class="badge">Raspberry Pi</span>
+              <span class="badge">Computer Vision</span>
+            </div>
+          </div>
+
+          <div class="sidebar-widget">
+            <h3 class="widget-title">Repository Link</h3>
+            <a href="https://github.com/dhanujakse/ai-powered-bio-contamination-detection-platform-in-water-tanks" target="_blank" class="btn btn-primary" style="width: 100%; justify-content: center;">
+              Open on GitHub
+            </a>
+          </div>
+
+          <div class="sidebar-widget">
+            <h3 class="widget-title">Model Specifications</h3>
+            <div style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
+              <p><strong>Framework:</strong> Ultralytics YOLOv8</p>
+              <p><strong>Accuracy (mAP50):</strong> 95.2%</p>
+              <p><strong>Inference Latency:</strong> ~45ms on CPU</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROJECT GALLERY -->
+  <section id="gallery" style="background-color: var(--bg-card); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+    <div class="container">
+      <h2 style="font-size: 1.4rem; margin-bottom: 24px; color: var(--text);">Project Gallery</h2>
+      <div class="grid-2">
+        <div style="background-color: var(--bg); border: 1px solid var(--border); padding: 10px; border-radius: 6px; text-align: center; box-shadow: 0 4px 10px var(--shadow);">
+          <img src="../project images/ai_contamination_detection-1.jpeg" alt="Water Contamination Testing App" style="width: 100%; border-radius: 4px; display: block;">
+        </div>
+        <div style="background-color: var(--bg); border: 1px solid var(--border); padding: 10px; border-radius: 6px; text-align: center; box-shadow: 0 4px 10px var(--shadow);">
+          <img src="../project images/ai_contamination_detection-2.jpeg" alt="AI Contamination Live Feed" style="width: 100%; border-radius: 4px; display: block;">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="container">
+      <p>&copy; 2026 Dhanuja K S E. All rights reserved.</p>
+      <p>Designed and developed by Dhanuja K S E.</p>
+    </div>
+  </footer>
+
+  <!-- Core JavaScript -->
+  <script src="../js/main.js"></script>
+</body>
+</html>
