@@ -17,7 +17,7 @@ function initTheme() {
   if (!themeBtn) return;
 
   // Load preference
-  const savedTheme = localStorage.getItem('portfolio-theme') || 'dark';
+  const savedTheme = localStorage.getItem('portfolio-theme') || 'light';
   document.documentElement.setAttribute('data-theme', savedTheme);
 
   themeBtn.addEventListener('click', function() {
