@@ -1,0 +1,9 @@
+# Design references and working files (kept locally, not part of the website)
+images/
+assets/3d-source/
+master_prompt.md
+amazon-resume.pdf
+
+# Editor / OS clutter
+.DS_Store
+Thumbs.db
