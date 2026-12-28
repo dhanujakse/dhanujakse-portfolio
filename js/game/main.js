@@ -10,7 +10,7 @@ import { createWorld } from './world/world.js';
 import { createBird } from './bird.js';
 import { createFX } from './fx.js';
 import { createDirector } from './director.js';
-import { createUI, loader } from './ui.js';
+import { createUI, loader } from './ui.js?v=4';
 import { createAudio } from './audio.js';
 import { damp, prefersReducedMotion, isMobile } from './util.js';
 

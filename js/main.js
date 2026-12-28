@@ -150,7 +150,7 @@ function initScrollReveal() {
 
   // Safety net: a very fast scroll/drag can pass an element without the
   // observer ever reporting it as intersecting. Never leave content stuck
-  // at opacity 0 — reveal anything still hidden shortly after it's scrolled past.
+  // at opacity 0, reveal anything still hidden shortly after it's scrolled past.
   window.addEventListener('scroll', () => {
     items.forEach(el => {
       if (!el.classList.contains('in-view') && el.getBoundingClientRect().top < window.innerHeight) {
@@ -274,7 +274,7 @@ function initButtonRipple() {
 
 /**
  * Floating Action Button that scrolls to top, shown after scrolling
- * past one viewport height. Injected on every page — no HTML needed.
+ * past one viewport height. Injected on every page, no HTML needed.
  */
 function initBackToTop() {
   const btn = document.createElement('button');

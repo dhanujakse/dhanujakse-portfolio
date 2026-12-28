@@ -1,4 +1,4 @@
-import { CONTENT, PROFILE } from './content.js';
+import { CONTENT, PROFILE } from './content.js?v=4';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ext = url => /^https?:|^mailto:/.test(url) || /\.(pdf|jpe?g|png|html)$/i.test(url);
@@ -20,6 +20,7 @@ const ICON = {
 const R = {
   nest(c) {
     return `
+      ${c.image ? `<button class="shot about-photo" data-img="${esc(c.image)}" aria-label="Open photo of ${esc(PROFILE.name)}"><img src="${esc(c.image)}" alt="${esc(PROFILE.name)}" loading="eager"></button>` : ''}
       <p class="lead">${esc(c.subtitle)}</p>
       ${c.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}
       <blockquote>${esc(c.quote)}</blockquote>
@@ -55,12 +56,13 @@ const R = {
       <p class="tip">Tap a rune stone in the world to read it.</p>`;
   },
   experience(c) {
-    return `<ol class="timeline">${c.items.map((e, i) => `
-      <li class="tl-item${i === c.items.length - 1 ? ' open' : ''}" data-exp="${i}">
-        <button class="tl-head" aria-expanded="${i === c.items.length - 1}">
+    const ordered = c.items.map((e, i) => ({ e, i })).reverse();
+    return `<ol class="timeline">${ordered.map(({ e, i }, pos) => `
+      <li class="tl-item open" data-exp="${i}" style="--tl-i:${pos}">
+        <button class="tl-head" aria-expanded="true">
           <span class="tl-dot"></span>
           <span class="tl-main"><strong>${esc(e.role)}</strong><span>${esc(e.company)}</span></span>
-          <span class="tl-date">${esc(e.dates)}</span>
+          <span class="tl-meta"><span class="tl-date">${esc(e.dates)}</span><span class="tl-chev" aria-hidden="true">▾</span></span>
         </button>
         <div class="tl-body">
           <p>${esc(e.summary)}</p>
@@ -97,33 +99,36 @@ const R = {
       <h4>Method</h4>
       <ul>${c.methods.map(m => `<li>${esc(m)}</li>`).join('')}</ul>
       <h4>Results</h4>
-      <div class="stats">${c.results.map(r => `<div class="stat"><strong>${esc(r.value)}</strong><span>${esc(r.label)}</span></div>`).join('')}</div>
-      <div class="actions">${link(c.link, 'Read more')}</div>`;
+      <div class="stats">${c.results.map(r => `<div class="stat"><strong>${esc(r.value)}</strong><span>${esc(r.label)}</span></div>`).join('')}</div>`;
   },
   leadership(c) {
     return c.items.map(l => `
       <div class="card">
+        ${l.images && l.images.length ? `<div class="shots">${l.images.map((src, i) => `<button class="shot" data-img="${esc(src)}" aria-label="Open ${esc(l.org)} image ${i + 1}"><img src="${esc(src)}" alt="${esc(l.org)} photo ${i + 1}" loading="lazy"></button>`).join('')}</div>` : ''}
         <div class="card-kicker">${esc(l.dates)}</div>
         <h3>${esc(l.role)}</h3>
         <p class="muted">${esc(l.org)}</p>
         <p>${esc(l.text)}</p>
+        ${l.highlights && l.highlights.length ? `<ul>${l.highlights.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
         ${l.link ? `<div class="actions">${link(l.link.url, l.link.label)}</div>` : ''}
-      </div>`).join('') + `<div class="actions">${link(c.link, 'More about leadership')}</div>`;
+      </div>`).join('');
   },
   achievements(c) {
     return `
+      ${c.images && c.images.length ? `<div class="shots">${c.images.map((src, i) => `<button class="shot" data-img="${esc(src)}" aria-label="Open achievement photo ${i + 1}"><img src="${esc(src)}" alt="${esc(c.title)} photo ${i + 1}" loading="lazy"></button>`).join('')}</div>` : ''}
       <h4>Awards & competitions</h4>
       <ul class="awards">${c.awards.map(a => `
         <li><span class="medal ${esc(a.tier)}" aria-hidden="true"></span>
           <div><strong>${esc(a.rank)} · ${esc(a.event)}</strong><span class="muted small">${esc(a.text)}</span></div></li>`).join('')}</ul>
       <h4>Certifications</h4>
-      <ul class="certs">${c.certifications.map(x => `<li><strong>${esc(x.name)}</strong><span class="muted small">${esc(x.issuer)}</span></li>`).join('')}</ul>`;
+      <ul class="certs">${c.certifications.map(x => `<li><strong>${x.url ? link(x.url, x.name, '') : esc(x.name)}</strong><span class="muted small">${esc(x.issuer)}</span></li>`).join('')}</ul>`;
   },
   contact(c) {
     return `
       <p class="lead">${esc(c.text)}</p>
       <div class="contact-grid">
         <a class="contact-card" href="mailto:${esc(PROFILE.email)}"><span>Email</span><strong>${esc(PROFILE.email)}</strong></a>
+        <a class="contact-card" href="tel:${esc(PROFILE.phoneHref)}"><span>Phone</span><strong>${esc(PROFILE.phone)}</strong></a>
         <a class="contact-card" href="${esc(PROFILE.linkedin)}" target="_blank" rel="noopener"><span>LinkedIn</span><strong>dhanuja-kse</strong></a>
         <a class="contact-card" href="${esc(PROFILE.github)}" target="_blank" rel="noopener"><span>GitHub</span><strong>dhanujakse</strong></a>
         <a class="contact-card" href="${esc(PROFILE.resume)}" target="_blank" rel="noopener"><span>Resume</span><strong>Download PDF</strong></a>
@@ -265,7 +270,12 @@ export function createUI({ stops, onFly, onNext, onPrev, onSound, onNight, onClo
     $('#foot-prev').textContent = '← ' + stops[(i - 1 + n) % n].short;
     $('#foot-next').textContent = stops[(i + 1) % n].short + ' →';
     panel.hidden = false;
-    requestAnimationFrame(() => panel.classList.add('open'));
+    body.scrollTop = 0;
+    body.scrollTo({ top: 0, behavior: 'instant' });
+    requestAnimationFrame(() => {
+      body.scrollTop = 0;
+      panel.classList.add('open');
+    });
     root.classList.add('panel-open');
     $('#panel-title').focus({ preventScroll: true });
   }

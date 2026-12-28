@@ -1,5 +1,5 @@
 /* -----------------------------------------
-   1. DESIGN TOKENS (Material 3 — Blue-focused)
+   1. DESIGN TOKENS (Material 3, Blue-focused)
    ----------------------------------------- */
 :root[data-theme="dark"] {
   --bg: #0b0e14;
