@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { M, mesh, box, cyl, cone, ico, lumpy, glyphPlane, emissiveMat, halo } from './shapes.js';
+import { M, mesh, box, cyl, cone, ico, lumpy, glyphPlane, emissiveMat, halo, ivy, shrubPatch, leafCard, flame } from './shapes.js';
+import { greatCrown } from './trees.js';
 import { normalizeModel, findPerch } from './models.js';
 import { GLOW } from '../config.js';
 import { runeRingTexture, rng } from '../util.js';
@@ -8,7 +9,8 @@ import { runeRingTexture, rng } from '../util.js';
 // perch: local position where the bird stands. glows: things that light up when the ruin wakes.
 
 function moss(parent, x, y, z, r, seed) {
-  parent.add(mesh(lumpy(r, 1, seed, 0.25), seed % 2 ? M.moss : M.mossDark, { p: [x, y, z], s: [1, 0.35, 1] }));
+  parent.add(mesh(lumpy(r, 1, seed, 0.25), seed % 2 ? M.moss : M.mossDark, { p: [x, y - r * 0.12, z], s: [1, 0.22, 1] }));
+  parent.add(shrubPatch(x, y, z, r * 0.7, seed));
 }
 
 // ---------- 0. Elder Tree ----------
@@ -33,12 +35,12 @@ function elderTree(stop, gltf, glows) {
     perch = new THREE.Vector3(0.6, y + 0.25, front + 0.9);
   } else {
     // gnarled trunk
-    const trunkGeo = new THREE.CylinderGeometry(2.0, 3.4, 15, 14, 8);
+    const trunkGeo = new THREE.CylinderGeometry(1.7, 3.4, 15, 44, 26);
     const pos = trunkGeo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
       const a = Math.atan2(z, x), tw = (y + 7.5) * 0.05;
-      const r = Math.hypot(x, z) * (1 + Math.sin(a * 5 + y * 0.6) * 0.08);
+      const r = Math.hypot(x, z) * (1 + Math.sin(a * 5 + y * 0.35) * 0.08 + Math.sin(a * 13 - y * 0.5) * 0.025) * (1 + 0.28 * Math.exp(-(y + 7.5) * 0.7));
       pos.setXYZ(i, Math.cos(a + tw) * r, y, Math.sin(a + tw) * r);
     }
     trunkGeo.computeVertexNormals();
@@ -50,21 +52,11 @@ function elderTree(stop, gltf, glows) {
       rg.add(mesh(cone(1.0, 6.5, 6), M.bark, { p: [4.6, 1.0, 0], r: [0, 0, -1.98] }));
       g.add(rg);
     }
-    // big branches
-    [[-1, 0.7], [1, -0.5], [0.3, 2.4]].forEach(([dx, ry], i) => {
-      const bg = new THREE.Group(); bg.rotation.y = ry; bg.position.y = 12.5 + i;
-      bg.add(mesh(cyl(0.35, 0.8, 7, 6), M.bark, { p: [2.6 * Math.sign(dx || 1), 1.6, 0], r: [0, 0, -1.0 * Math.sign(dx || 1)] }));
-      g.add(bg);
-    });
-    // canopy
-    const r = rng(5);
-    const leaves = [M.leaf1, M.leaf2, M.leaf3, M.leaf4];
-    for (let i = 0; i < 9; i++) {
-      const a = r() * Math.PI * 2, d = 2 + r() * 5;
-      g.add(mesh(lumpy(3.8 + r() * 2.6, 1, i * 3, 0.15), leaves[i % 4], { p: [Math.cos(a) * d, 16 + r() * 5, Math.sin(a) * d], s: [1, 0.75, 1] }));
-    }
+    // heavy limbs and a real crown
+    const crown = greatCrown(12);
+    g.add(mesh(crown.wood, M.bark), mesh(crown.leaves, leafCard));
     // carved face: glowing eyes and a hollow
-    g.add(mesh(new THREE.CircleGeometry(1.0, 16), M.dark, { p: [0, 4.2, 2.97], s: [0.9, 1.4, 1], shadow: false }));
+    g.add(mesh(new THREE.CircleGeometry(1.0, 16), M.dark, { p: [0, 4.0, 3.3], r: [-0.12, 0, 0], s: [0.8, 1.25, 1], shadow: false }));
     const eyeMat = emissiveMat(glow, glows, 0.1, { idle: 0.25, peak: 3.5, baseColor: 0x3a2a14 });
     [-0.75, 0.75].forEach(x => {
       g.add(mesh(new THREE.SphereGeometry(0.28, 12, 8), eyeMat, { p: [x, 7.0, 2.62], s: [1, 0.6, 0.5] }));
@@ -132,6 +124,7 @@ function temple(stop, gltf, glows) {
   // runes above the door
   [-1.6, 0, 1.6].forEach((x, i) => { const gp = glyphPlane(0.9, glow, 10 + i, glows, 0.1 + i * 0.12); gp.position.set(x, 7.25, 0.92); g.add(gp); });
   moss(g, -5.2, 1.45, 4.5, 1.2, 1); moss(g, 4.6, 2.85, 3.4, 1.0, 2); moss(g, -3, 4.25, 1.8, 1.1, 3); moss(g, 2.5, 7.8, -1, 0.9, 4);
+  g.add(ivy(-2.4, 7.85, 0.98, { length: 3.2, width: 0.5, size: 0.55, seed: 2 }), ivy(2.66, 7.8, -1.2, { length: 3.2, width: 3, ry: Math.PI / 2, seed: 5 }), ivy(5.05, 2.8, -0.5, { length: 1.8, width: 6, ry: Math.PI / 2, seed: 7 }));
   const h = halo(glow, 4, glows, 0.3); h.position.set(0, 5.4, 1.6); g.add(h);
   return { group: g, perch: new THREE.Vector3(0, 10.35, -1.2), focusY: stop.cam.focusY };
 }
@@ -229,8 +222,7 @@ function forge(stop, gltf, glows) {
   g.add(mesh(box(1.4, 8, 1.4), M.stoneDark, { p: [3.0, 4.2, -2.6] }));
   // hearth with fire
   g.add(mesh(box(2.6, 1.2, 1.7), M.stoneGrey, { p: [-1.6, 1.0, -1.9] }));
-  const fireMat = emissiveMat(GLOW.amber, glows, 0.1, { idle: 0.6, peak: 2.6, baseColor: 0x401a08 });
-  const fire = mesh(cone(0.7, 1.3, 6), fireMat, { p: [-1.6, 2.2, -1.9], shadow: false });
+  const fire = flame(1.9, 2.5, glows, 0.1); fire.position.set(-1.6, 1.55, -1.9);
   g.add(fire);
   const fh = halo(GLOW.amber, 3, glows, 0.1); fh.position.set(-1.6, 2.3, -1.6); g.add(fh);
   // anvil
@@ -322,15 +314,14 @@ function watchtower(stop, gltf, glows) {
     g.add(mesh(box(1, 0.8, 0.8), M.stone, { p: [3.6, 0.4, 1.8], r: [0, 0.6, 0.2] }));
     g.add(mesh(box(0.8, 0.7, 0.9), M.stoneDark, { p: [-3.2, 0.35, 2.6], r: [0.2, 1.1, 0] }));
     // vines
-    for (let i = 0; i < 5; i++) g.add(mesh(box(0.18, 3 + i % 3, 0.12), M.leaf2, { p: [-1.6 + i * 0.8, 8 + (i % 2) * 2, 1.9 + (i > 2 ? 0 : 0.0) + 0.02], shadow: false }));
+    g.add(ivy(0, 11.6, 2.05, { length: 6, width: 2.6, size: 0.9, seed: 3 }));
     moss(g, 1.4, 15.8, 1.2, 0.6, 51);
     top = new THREE.Vector3(0, 15.8, 0);
   }
   // beacon
   const b = new THREE.Group(); b.position.copy(top); g.add(b);
   b.add(mesh(cyl(0.95, 0.55, 0.8, 8), M.metal, { p: [0, 0.4, 0] }));
-  const fireMat = emissiveMat(GLOW.amber, glows, 0.2, { idle: 0.15, peak: 3, baseColor: 0x3a1606 });
-  const fire = mesh(cone(0.65, 1.7, 7), fireMat, { p: [0, 1.5, 0], shadow: false });
+  const fire = flame(2.0, 3.0, glows, 0.2); fire.position.set(0, 0.6, 0);
   b.add(fire);
   const fh = halo(GLOW.amber, 4.5, glows, 0.2); fh.position.set(0, 1.6, 0); b.add(fh);
   const updates = [(t, dt, level) => {
@@ -416,7 +407,7 @@ function messenger(stop, gltf, glows) {
     b.add(mesh(new THREE.SphereGeometry(0.16, 10, 8), M.cream, { s: [1, 0.9, 1.3] }));
     const wl = mesh(new THREE.PlaneGeometry(0.4, 0.16), M.cream, { p: [0.2, 0.02, 0], shadow: false });
     const wr = mesh(new THREE.PlaneGeometry(0.4, 0.16), M.cream, { p: [-0.2, 0.02, 0], shadow: false });
-    wl.material = wr.material = new THREE.MeshStandardMaterial({ color: 0xf3ead2, side: THREE.DoubleSide, flatShading: true });
+    wl.material = wr.material = new THREE.MeshStandardMaterial({ color: 0xf3ead2, side: THREE.DoubleSide });
     b.add(wl, wr);
     b.userData = { wl, wr, a0: (i / 4) * Math.PI * 2, home: new THREE.Vector3(Math.cos(i * 1.6) * 1.2, 6.0, Math.sin(i * 1.6) * 1.2) };
     b.position.copy(b.userData.home);

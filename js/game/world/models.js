@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 // Loads GLB models from assets/models/. A missing file is not an error:
@@ -90,22 +91,65 @@ export function findPerch(object, offset = new THREE.Vector2(0, 0)) {
   return new THREE.Vector3(0, box.max.y, 0);
 }
 
-// Turn one object into InstancedMeshes, one per mesh inside it, so hundreds of copies cost a few draw calls.
+// Turn one object into InstancedMeshes, so hundreds of copies cost a few draw calls.
+// Parts that share a material are merged, and copies are grouped into square chunks of the valley
+// so that chunks outside the view (or the shadow, or the reflection) are skipped entirely.
 // The object must have an identity transform (normalizeModel output works).
-export function instance(object, matrices, { castShadow = true, receiveShadow = true } = {}) {
+export function instance(object, matrices, { castShadow = true, receiveShadow = true, chunk = 60, families = {} } = {}) {
   object.updateMatrixWorld(true);
   const group = new THREE.Group();
+  const byMaterial = new Map();
   object.traverse(m => {
     if (!m.isMesh || m.isSkinnedMesh) return;
     const g = m.geometry.clone();
     g.applyMatrix4(m.matrixWorld);
-    const im = new THREE.InstancedMesh(g, m.material, matrices.length);
-    for (let i = 0; i < matrices.length; i++) im.setMatrixAt(i, matrices[i]);
-    im.instanceMatrix.needsUpdate = true;
-    im.castShadow = castShadow;
-    im.receiveShadow = receiveShadow;
-    im.computeBoundingSphere();
-    group.add(im);
+    const family = !Array.isArray(m.material) && families[m.material.userData.family];
+    if (family) {
+      const { r, g: gr, b } = m.material.color, n = g.attributes.position.count, col = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) col.set([r, gr, b], i * 3);
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    }
+    const material = family || m.material;
+    const key = Array.isArray(material) ? m.uuid : material.uuid;
+    if (!byMaterial.has(key)) byMaterial.set(key, { material, parts: [] });
+    byMaterial.get(key).parts.push(g);
   });
+
+  const chunks = new Map();
+  for (const m of matrices) {
+    const k = Math.round(m.elements[12] / chunk) + ',' + Math.round(m.elements[14] / chunk);
+    if (!chunks.has(k)) chunks.set(k, []);
+    chunks.get(k).push(m);
+  }
+
+  for (const { material, parts } of byMaterial.values()) {
+    for (const g of mergeParts(parts)) {
+      for (const list of chunks.values()) {
+        const im = new THREE.InstancedMesh(g, material, list.length);
+        list.forEach((m, i) => im.setMatrixAt(i, m));
+        im.instanceMatrix.needsUpdate = true;
+        im.castShadow = castShadow;
+        im.receiveShadow = receiveShadow;
+        im.computeBoundingSphere();
+        // measured from the plants themselves, so near and far versions always agree
+        const centre = new THREE.Vector3(), at = new THREE.Vector3(); let reach = 0;
+        list.forEach(m => centre.add(at.setFromMatrixPosition(m))); centre.divideScalar(list.length);
+        list.forEach(m => { reach = Math.max(reach, at.setFromMatrixPosition(m).distanceTo(centre)); });
+        im.userData.centre = centre; im.userData.reach = reach * 0.75;
+        group.add(im);
+      }
+    }
+  }
   return group;
+}
+
+// merged when the parts have the same attributes, otherwise returned as they are
+function mergeParts(parts) {
+  if (parts.length < 2) return parts;
+  const shape = g => Object.keys(g.attributes).sort().map(k => { const a = g.attributes[k]; return `${k}:${a.array && a.array.constructor.name}:${a.itemSize}:${a.normalized}:${!!a.isInterleavedBufferAttribute}`; }).join();
+  const plain = parts.every(g => !Object.keys(g.morphAttributes).length && shape(g) === shape(parts[0]) && !shape(g).includes(':true,') && !shape(g).endsWith(':true'));
+  if (!plain) return parts;
+  const flat = parts.map(g => (g.index ? g.toNonIndexed() : g));
+  const merged = mergeGeometries(flat);
+  return merged ? [merged] : parts;
 }

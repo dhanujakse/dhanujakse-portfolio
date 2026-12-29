@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
@@ -9,6 +8,9 @@ import { createEnvironment } from './world/environment.js';
 import { createWorld } from './world/world.js';
 import { createBird } from './bird.js';
 import { createFX } from './fx.js';
+import { ScenePass } from './scenepass.js';
+import { createReflection } from './reflection.js';
+import { installSoftShadows } from './world/surface.js';
 import { createDirector } from './director.js';
 import { createUI, loader } from './ui.js?v=4';
 import { createAudio } from './audio.js';
@@ -27,15 +29,27 @@ async function boot() {
   let quality = params.has('low') ? 0.5 : mobile ? 0.6 : 1;
 
   // ---- renderer ----
-  const renderer = new THREE.WebGLRenderer({ antialias: !mobile, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: quality < 0.9 && !mobile, powerPreference: 'high-performance' });
   const maxPR = mobile ? 1.5 : 1.75;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxPR));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = quality >= 0.6;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  if (quality >= 0.9) installSoftShadows();
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   document.getElementById('scene').appendChild(renderer.domElement);
+
+  // if the graphics driver gives up and does not come back, start again in the light version
+  let lost = 0;
+  renderer.domElement.addEventListener('webglcontextlost', () => {
+    lost = setTimeout(() => {
+      if (document.hidden) return;
+      if (params.has('low')) { location.replace('classic.html'); return; }
+      params.set('low', '1'); location.search = params.toString();
+    }, 5000);
+  });
+  renderer.domElement.addEventListener('webglcontextrestored', () => clearTimeout(lost));
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(mobile ? 58 : 50, window.innerWidth / window.innerHeight, 0.1, 900);
@@ -51,20 +65,39 @@ async function boot() {
   const fx = createFX(scene, env, { quality });
   const audio = createAudio();
 
+  // see-through things live on layer 1 and are drawn after everything solid (see scenepass.js)
+  const layerOf = o => { if (o.material && !Array.isArray(o.material) && o.material.transparent && (!o.material.depthWrite || o === world.water)) o.layers.set(1); if (o.isLight) o.layers.enableAll(); };
+  scene.traverse(layerOf);
+  camera.layers.enable(1);
+
   let nightTarget = params.has('night') ? 1 : 0, night = nightTarget;
   env.setNight(night);
 
-  // ---- post-processing: soft glow on runes, fire and crystals ----
-  let composer = null;
+  let director = null;
+  // ---- river reflection, then: scene -> AO + volumetric fog -> bloom -> ACES ----
+  let composer = null, scenePass = null, reflection = null;
+  const drawSize = () => renderer.getDrawingBufferSize(new THREE.Vector2());
+  if (quality >= 0.9 && !params.has('noreflect')) {
+    reflection = createReflection(renderer, scene, camera, world.water, {
+      hide: ['statues'].map(n => scene.getObjectByName(n)).filter(Boolean),
+      before: eye => world.forest.userData.updateDetail(eye, true),
+      after: eye => world.forest.userData.updateDetail(eye),
+    });
+    reflection.resize(...drawSize());
+  }
   if (quality >= 0.9 && !params.has('nobloom')) {
     composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.42, 0.5, 0.92));
+    scenePass = new ScenePass(scene, camera, env, world.water);
+    composer.addPass(scenePass);
+    fx.shaftLevel = 0;
+    const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.4, 0.55, 1.0);
+    const sizeBloom = bloom.setSize.bind(bloom);
+    bloom.setSize = (w, h) => sizeBloom(w / 2, h / 2); // glow is soft anyway, half size looks the same
+    composer.addPass(bloom);
     composer.addPass(new OutputPass());
   }
 
   // ---- UI + director ----
-  let director;
   const ui = createUI({
     stops: STOPS,
     isMobile,
@@ -77,20 +110,89 @@ async function boot() {
     onSkillPick: null,
   });
 
+  // shadows and the reflection take turns, so no single frame pays for both
+  let drawn = 0, pace = 3;
+  renderer.shadowMap.autoUpdate = false;
+  const render = () => {
+    world.forest.userData.updateDetail(camera.position);
+    // while the bird sits still almost nothing casts a new shadow, so they refresh less often
+    const still = director && director.state.mode === 'perched';
+    const turn = drawn++ % (still ? pace * 3 : pace);
+    if (turn === 0) renderer.shadowMap.needsUpdate = true;
+    else if (turn % pace === 1 && reflection) reflection.update();
+    composer ? composer.render() : renderer.render(scene, camera);
+  };
+  const setPixelRatio = pr => {
+    renderer.setPixelRatio(pr);
+    composer && composer.setPixelRatio(pr);
+    reflection && reflection.resize(...drawSize());
+  };
+  // each step gives up the most expensive thing that is still on
+  const slower = [
+    () => renderer.getPixelRatio() > 1.3 && (setPixelRatio(1.25), true),
+    () => renderer.getPixelRatio() > 1.05 && (setPixelRatio(1), true),
+    () => scenePass && window.innerWidth * window.innerHeight > 9e5 && (setPixelRatio(0.8), true),
+    () => scenePass && (scenePass.setAirScale(3), pace = 5, true),
+    () => scenePass && window.innerWidth * window.innerHeight > 9e5 && (setPixelRatio(0.7), true),
+    () => scenePass && scenePass.effects && (scenePass.effects = false, fx.shaftLevel = 1, true),
+    () => reflection && reflection.enabled && (reflection.enabled = false, true),
+    () => composer && (composer.dispose(), scenePass.dispose(), composer = scenePass = null, true),
+    () => renderer.shadowMap.enabled && (renderer.shadowMap.enabled = false, scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => (m.needsUpdate = true)); }), true),
+  ];
+
+  const fitWindow = () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    composer && composer.setSize(window.innerWidth, window.innerHeight);
+    reflection && reflection.resize(...drawSize());
+  };
+  window.addEventListener('resize', fitWindow);
+  fitWindow(); // the window may have changed while the world was loading
+
   // warm up shaders so the first frames do not stutter
   ld.progress(0.9, 'Lighting the runes…');
   camera.position.set(10, 95, 150); camera.lookAt(0, 0, 0);
-  renderer.compile(scene, camera);
-  composer ? composer.render() : renderer.render(scene, camera);
+  env.focus(new THREE.Vector3());
+  // compile in the background for the target we really draw to, so nothing is built twice
+  if (scenePass) renderer.setRenderTarget(scenePass.main);
+  await renderer.compileAsync(scene, camera);
+  renderer.setRenderTarget(null);
+  render(); render(); render();
+
+  // time a few frames of a typical view and start at a quality this device can hold
+  if (quality >= 0.9 && !params.has('noadapt')) {
+    ld.progress(0.95, 'Tuning the light to your device…');
+    const home = world.ruins[1];
+    camera.position.copy(home.base).addScaledVector(home.front, 20).add(new THREE.Vector3(0, 7, 0));
+    camera.lookAt(home.focus); env.focus(home.focus);
+    const gl = renderer.getContext(), px = new Uint8Array(4);
+    const frameMs = () => {
+      const run = n => { for (let i = 0; i < n; i++) render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+      run(3);
+      const from = performance.now();
+      run(6);
+      return (performance.now() - from) / 6;
+    };
+    const until = performance.now() + 3500;
+    let ms = frameMs();
+    while (ms > 30 && slower.length && performance.now() < until) {
+      while (slower.length && !slower.shift()());
+      await new Promise(r => setTimeout(r, 0));
+      ms = frameMs();
+    }
+    console.info('[grove] start quality:', slower.length, 'steps left,', ms.toFixed(1), 'ms per frame');
+  }
   ld.progress(1);
 
   // expose for debugging in the console
-  window.__grove = { scene, camera, renderer, world, bird };
+  window.__grove = { scene, camera, renderer, world, bird, fx, get scenePass() { return scenePass; }, get composer() { return composer; }, setPixelRatio: pr => setPixelRatio(pr), reflection, slower };
 
   await ld.ready();
 
   director = createDirector({ camera, bird, world, fx, env, ui, audio, reduced, isMobile });
   scene.add(director.light);
+  director.light.layers.enableAll();
   window.__grove.director = director;
   window.__grove.ui = ui;
   const hudEl = document.getElementById('hud');
@@ -152,15 +254,9 @@ async function boot() {
     }
   });
 
-  window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    composer && composer.setSize(window.innerWidth, window.innerHeight);
-  });
 
   // ---- loop with automatic quality drop on slow devices ----
-  let t = 0, frames = 0, step = 0, last = performance.now(), windowStart = last;
+  let t = 0, frames = 0, slow = 0, last = performance.now(), windowStart = last;
   function tick(dt) {
     t += dt;
     night = damp(night, nightTarget, 1.6, dt);
@@ -171,7 +267,6 @@ async function boot() {
     fx.update(dt, t, bird.object.position, night);
     ui.updateMap(bird.object.position);
   }
-  const render = () => (composer ? composer.render() : renderer.render(scene, camera));
   // test helper: fast-forward the world without waiting for real time
   window.__grove.advance = (seconds, fps = 30) => { for (let i = 0; i < seconds * fps; i++) tick(1 / fps); render(); };
 
@@ -185,12 +280,12 @@ async function boot() {
     if (now - windowStart > 2500) {
       const fps = (frames * 1000) / (now - windowStart);
       frames = 0; windowStart = now;
-      if (fps < 42 && step < 3 && !document.hidden && !params.has('noadapt')) {
-        step++;
-        if (step === 1 && composer) { composer = null; }
-        else if (step <= 2 && renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => (m.needsUpdate = true)); }); }
-        else { renderer.setPixelRatio(1); }
-        console.info('[grove] lowering quality, step', step, 'fps', fps.toFixed(0));
+      // only react when it stays slow, one busy moment is not a reason to lose quality
+      slow = fps < 30 && !document.hidden && director.state.mode !== 'intro' ? slow + 1 : 0;
+      if (slow >= 2 && slower.length && !params.has('noadapt')) {
+        slow = 0;
+        while (slower.length && !slower.shift()());
+        console.info('[grove] lowering quality,', slower.length, 'steps left, fps', fps.toFixed(0));
       }
     }
     requestAnimationFrame(frame);

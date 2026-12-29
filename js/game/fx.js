@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { heightAt } from './world/terrain.js';
 import { rng, dotTexture } from './util.js';
+import { foliageMap } from './world/textures.js';
 import { STOPS, stopPosition } from './config.js';
 
 export function createFX(scene, env, { quality = 1 } = {}) {
   const dot = dotTexture();
   const updates = [];
+  let shaftLevel = 1; // the real volumetric fog takes over most of this on fast devices
 
   // ---------- fireflies (golden motes by day, glowing fireflies at night) ----------
   {
@@ -59,7 +61,7 @@ export function createFX(scene, env, { quality = 1 } = {}) {
     const r = rng(31);
     const up = new THREE.Vector3(0, 1, 0);
     const q = new THREE.Quaternion().setFromUnitVectors(up, env.sunDir);
-    const mats = [];
+    const mats = [], cones = [];
     const spots = STOPS.map(s => { const p = stopPosition(s); return [p.x * 0.85 + (r() - 0.5) * 6, p.z * 0.85 + (r() - 0.5) * 6]; });
     for (let i = 0; i < 10; i++) { const a = r() * Math.PI * 2, d = 10 + r() * 55; spots.push([Math.cos(a) * d, Math.sin(a) * d]); }
     spots.forEach(([x, z], i) => {
@@ -93,12 +95,14 @@ export function createFX(scene, env, { quality = 1 } = {}) {
       m.position.set(x, heightAt(x, z) - 0.5, z);
       m.quaternion.copy(q);
       m.renderOrder = 3;
+      cones.push(m);
       scene.add(m);
     });
     updates.push((dt, t, focus, night) => {
+      for (const m of cones) m.visible = shaftLevel > 0.01;
       for (const m of mats) {
         m.uniforms.uTime.value = t;
-        m.uniforms.uI.value = 0.17 * (1 - night) + 0.05 * night;
+        m.uniforms.uI.value = (0.17 * (1 - night) + 0.05 * night) * shaftLevel;
         m.uniforms.uColor.value.setRGB(1.0 - night * 0.45, 0.86 - night * 0.1, 0.55 + night * 0.45);
       }
     });
@@ -108,10 +112,11 @@ export function createFX(scene, env, { quality = 1 } = {}) {
   {
     const N = Math.round(110 * quality);
     const r = Math.random;
-    const geo = new THREE.PlaneGeometry(0.28, 0.18);
-    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide, roughness: 0.8 });
+    const geo = new THREE.PlaneGeometry(0.24, 0.24);
+    { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.752 + uv.getX(i) * 0.246, 0.002 + uv.getY(i) * 0.496); }
+    const mat = new THREE.MeshStandardMaterial({ map: foliageMap, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.7, emissive: 0x555555, emissiveMap: foliageMap });
     const leaves = new THREE.InstancedMesh(geo, mat, N);
-    const palette = [0x8fb04a, 0xc9a640, 0xd07b35, 0x6c9a3a].map(c => new THREE.Color(c));
+    const palette = [0xffffff, 0xffc860, 0xe88a40, 0xd8ffb0].map(c => new THREE.Color(c));
     const data = [];
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(1, 1, 1);
     const spawn = (d, focus, anyHeight) => {
@@ -184,6 +189,7 @@ export function createFX(scene, env, { quality = 1 } = {}) {
 
   const tmpV = new THREE.Vector3();
   return {
+    set shaftLevel(v) { shaftLevel = v; },
     update(dt, t, focus, night) { for (const u of updates) u(dt, t, focus, night); },
     // rising rune sparks around a woken ruin
     wake(center, radius, color) {

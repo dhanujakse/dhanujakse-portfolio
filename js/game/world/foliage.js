@@ -1,97 +1,38 @@
 import * as THREE from 'three';
-import { M, mesh, box, cyl, cone, lumpy } from './shapes.js';
+import { M, FAMILY, mesh, box, cyl, lumpy, leafCard, ivy } from './shapes.js';
+import * as T from './trees.js';
 import { instance, normalizeModel } from './models.js';
 import { heightAt, riverDist, roadDist } from './terrain.js';
 import { STOPS, stopPosition } from '../config.js';
 import { rng } from '../util.js';
+import { addSurface, addWind } from './surface.js';
 
-export const windUniform = { value: 0 };
+// ---------- plants grown in code: each returns { wood, leaves } ----------
+const plant = (fn, ...args) => far => {
+  const { wood, leaves } = fn(far), g = new THREE.Group();
+  if (wood) g.add(mesh(wood, M.bark));
+  if (leaves) g.add(mesh(leaves, leafCard));
+  return g;
+};
+const PLANTS = {
+  trees: [
+    plant(far => T.broadleaf(3, { far, height: 5.2, size: 2.4 })),
+    plant(far => T.broadleaf(8, { far, height: 9.5, girth: 0.6, limbs: 6, reach: 3.6, flat: 1, size: 2.7, tile: T.TILE.maple })),
+    plant(far => T.conifer(5, { far, height: 13.5 })),
+    plant(far => T.broadleaf(21, { far, height: 6.4, girth: 0.5, limbs: 6, reach: 3.0, size: 2.3, tile: T.TILE.maple })),
+  ],
+  palms: [plant(far => T.palm(4, { far })), plant(far => T.palm(9, { far }))],
+  bushes: [plant(far => T.shrub(2, { far })), plant(far => T.shrub(6, { far, tile: T.TILE.hazel, size: 1.1 }))],
+  ferns: [plant(far => T.fern(3, { far }))],
+  grass: [plant(() => T.grass(1)), plant(() => T.grass(5, { h: 0.55 }))],
+};
 
-export function addWind(material, strength = 0.012) {
-  if (material.userData.wind) return;
-  material.userData.wind = true;
-  material.onBeforeCompile = shader => {
-    shader.uniforms.uWindTime = windUniform;
-    shader.vertexShader = 'uniform float uWindTime;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      float wPhase = 0.0;
-      #ifdef USE_INSTANCING
-        wPhase = instanceMatrix[3].x * 0.21 + instanceMatrix[3].z * 0.17;
-      #endif
-      float wAmt = max(position.y - 0.5, 0.0) * ${strength.toFixed(4)};
-      transformed.x += sin(uWindTime * 1.3 + wPhase) * wAmt;
-      transformed.z += cos(uWindTime * 1.05 + wPhase * 1.3) * wAmt * 0.6;`);
-  };
-  material.customProgramCacheKey = () => 'wind' + strength;
-}
-[M.leaf1, M.leaf2, M.leaf3, M.leaf4, M.palm].forEach(m => addWind(m));
-
-// ---------- placeholder models (base at y=0, identity transform) ----------
-const leafMats = [M.leaf1, M.leaf2, M.leaf3, M.leaf4];
-
-function broadleaf(seed) {
-  const r = rng(seed), g = new THREE.Group();
-  const h = 5.5 + r() * 2;
-  g.add(mesh(cyl(0.3, 0.55, h, 6), M.bark, { p: [0, h / 2, 0], r: [0, 0, (r() - 0.5) * 0.1] }));
-  for (let i = 0; i < 4; i++) {
-    const a = r() * Math.PI * 2, d = i ? 1.4 + r() : 0;
-    g.add(mesh(lumpy(2.0 + r() * 1.2, 1, seed + i, 0.16), leafMats[(seed + i) % 4], { p: [Math.cos(a) * d, h + 0.8 + r() * 1.6, Math.sin(a) * d], s: [1, 0.8, 1] }));
-  }
-  return g;
-}
-function kapok(seed) {
-  const r = rng(seed), g = new THREE.Group();
-  const h = 10 + r() * 3;
-  g.add(mesh(cyl(0.35, 0.8, h, 7), M.bark, { p: [0, h / 2, 0] }));
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + r();
-    const rg = new THREE.Group(); rg.rotation.y = -a; g.add(rg);
-    rg.add(mesh(cone(0.5, 3, 4), M.bark, { p: [0.9, 1.1, 0], r: [0, 0, -0.45], s: [0.4, 1, 1] }));
-  }
-  g.add(mesh(lumpy(4.6, 1, seed, 0.18), leafMats[seed % 4], { p: [0, h + 0.6, 0], s: [1, 0.42, 1] }));
-  g.add(mesh(lumpy(3.0, 1, seed + 3, 0.18), leafMats[(seed + 1) % 4], { p: [1.2, h + 1.6, -0.6], s: [1, 0.5, 1] }));
-  return g;
-}
-function cypress(seed) {
-  const r = rng(seed), g = new THREE.Group();
-  g.add(mesh(cyl(0.22, 0.4, 3, 6), M.bark, { p: [0, 1.5, 0] }));
-  for (let i = 0; i < 3; i++) g.add(mesh(cone(2.4 - i * 0.6, 3.4, 7), i % 2 ? M.leaf4 : M.leaf2, { p: [0, 3.2 + i * 1.9, 0], r: [0, r() * 3, 0] }));
-  return g;
-}
-function palm(seed) {
-  const r = rng(seed), g = new THREE.Group();
-  let x = 0, y = 0;
-  const bend = 0.12 + r() * 0.1;
-  for (let i = 0; i < 6; i++) {
-    const seg = mesh(cyl(0.2, 0.26, 1.35, 6), M.bark, { p: [x, y + 0.65, 0], r: [0, 0, -bend * i * 0.6] });
-    g.add(seg);
-    x += Math.sin(bend * i * 0.6) * 1.3; y += Math.cos(bend * i * 0.6) * 1.3;
-  }
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    const lg = new THREE.Group(); lg.position.set(x, y, 0); lg.rotation.y = a; g.add(lg);
-    lg.add(mesh(cone(0.45, 3.2, 4), M.palm, { p: [1.5, -0.35, 0], r: [0, 0, -1.9], s: [1, 1, 0.25] }));
-  }
-  return g;
-}
-function bush(seed) {
-  const r = rng(seed), g = new THREE.Group();
-  for (let i = 0; i < 3; i++) g.add(mesh(lumpy(0.8 + r() * 0.5, 1, seed + i, 0.2), leafMats[(seed + i) % 4], { p: [(r() - 0.5) * 1.2, 0.6, (r() - 0.5) * 1.2], s: [1, 0.8, 1] }));
-  return g;
-}
-function fern(seed) {
-  const r = rng(seed), g = new THREE.Group();
-  const n = 7;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + r() * 0.4;
-    const fg = new THREE.Group(); fg.rotation.y = a; g.add(fg);
-    fg.add(mesh(cone(0.22, 1.7, 4), i % 2 ? M.leaf3 : M.leaf1, { p: [0.6, 0.45, 0], r: [0, 0, -1.05 - r() * 0.3], s: [1, 1, 0.25], shadow: false }));
-  }
-  return g;
-}
+// ---------- stones ----------
+const ROCK = M.stoneGrey.clone(); // not part of the block-stone family
+ROCK.userData = {};
 function rock(seed) {
   const g = new THREE.Group();
-  g.add(mesh(lumpy(1, 1, seed, 0.22), M.stoneGrey, { p: [0, 0.35, 0], s: [1.2, 0.65, 1] }));
-  g.add(mesh(lumpy(0.75, 1, seed + 1, 0.2), M.moss, { p: [0.1, 0.72, 0], s: [1.1, 0.3, 0.9] }));
+  g.add(mesh(lumpy(1, 1, seed, 0.22), ROCK, { p: [0, 0.3, 0], s: [1.25, 0.75, 1] }));
   return g;
 }
 function pillar(seed) {
@@ -99,7 +40,6 @@ function pillar(seed) {
   const h = 1.5 + r() * 2.5;
   g.add(mesh(box(1.2, 0.4, 1.2), M.stoneDark, { p: [0, 0.2, 0] }));
   g.add(mesh(cyl(0.42, 0.48, h, 8), M.stone, { p: [0, 0.4 + h / 2, 0] }));
-  g.add(mesh(lumpy(0.45, 1, seed, 0.25), M.moss, { p: [0, 0.45 + h, 0], s: [1, 0.35, 1] }));
   g.add(mesh(cyl(0.42, 0.42, 1.4, 8), M.stone, { p: [1.3, 0.42, 0.6], r: [0, r() * 3, Math.PI / 2] }));
   return g;
 }
@@ -109,7 +49,6 @@ function statue(seed) {
   g.add(mesh(box(1.9, 0.35, 0.4), M.stoneDark, { p: [0, 1.65, 0.75] }));
   g.add(mesh(box(0.35, 0.7, 0.35), M.stoneDark, { p: [0, 1.15, 0.85] }));
   g.add(mesh(box(1.0, 0.18, 0.2), M.dark, { p: [0, 0.6, 0.76] }));
-  g.add(mesh(lumpy(0.9, 1, seed, 0.25), M.moss, { p: [0.2, 2.25, 0], s: [1.2, 0.3, 1] }));
   return g;
 }
 function wall(seed) {
@@ -124,11 +63,16 @@ function wall(seed) {
 }
 
 const PLACEHOLDERS = {
-  trees: [s => broadleaf(s), s => kapok(s), s => cypress(s), s => broadleaf(s + 50)],
-  palms: [s => palm(s)], bushes: [s => bush(s)], ferns: [s => fern(s)], rocks: [s => rock(s)],
+  rocks: [s => rock(s), s => rock(s + 40)],
   pillars: [s => pillar(s)], statues: [s => statue(s)], walls: [s => wall(s)],
 };
 const SIZES = { trees: 12, palms: 9, bushes: 1.8, ferns: 1.3, rocks: 1.4, pillars: 4, statues: 2.6, walls: 3 };
+
+// size of the squares used for culling; kinds with few copies are drawn as one group
+const CHUNK = { trees: 44, palms: 60, bushes: 44, ferns: 44, grass: 26 };
+// beyond this many units a chunk switches to its simple version, or (for ground plants) disappears
+const SWAP = { trees: 40, palms: 45, bushes: 34, ferns: 26, grass: 0 };
+const GONE = { ferns: 62, grass: 40, bushes: 110 };
 
 // ---------- placement ----------
 const PADS = STOPS.map(s => ({ ...stopPosition(s), r: s.key === 'experience' ? 15 : s.key === 'nest' ? 11 : 10 }));
@@ -187,16 +131,25 @@ function populate(group, kind, items, loadedVariants, windOn) {
   const variants = loadedVariants.length
     ? loadedVariants.map(gltf => () => {
       const obj = normalizeModel(gltf.scene, { height: SIZES[kind] });
-      if (windOn) obj.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => addWind(m, 0.008)); });
+      if (windOn) obj.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { addWind(m, 0.008); addSurface(m, { sss: 0.8, rim: 0.4 }); }); });
       return obj;
     })
-    : PLACEHOLDERS[kind].map((f, i) => () => f(i * 7 + 3));
+    : PLANTS[kind] || PLACEHOLDERS[kind].map((f, i) => () => f(i * 7 + 3));
   const buckets = variants.map(() => []);
   items.forEach((it, i) => buckets[i % variants.length].push(it.m));
   buckets.forEach((mats, i) => {
     if (!mats.length) return;
-    const shadow = kind !== 'ferns';
-    group.add(instance(variants[i](), mats, { castShadow: shadow }));
+    const options = { castShadow: !['ferns', 'grass', 'bushes'].includes(kind), chunk: CHUNK[kind] || 1e6, families: FAMILY };
+    const grown = !loadedVariants.length && PLANTS[kind];
+    const near = instance(variants[i](false), mats, options);
+    near.name = kind;
+    group.add(near);
+    if (grown && SWAP[kind]) {
+      const far = instance(variants[i](true), mats, options);
+      far.name = kind;
+      group.add(far);
+      group.userData.sets.push({ meshes: near.children, from: 0, to: SWAP[kind] }, { meshes: far.children, from: SWAP[kind], to: GONE[kind] || 1e6 });
+    } else if (GONE[kind]) group.userData.sets.push({ meshes: near.children, from: 0, to: GONE[kind] });
   });
 }
 
@@ -204,6 +157,15 @@ export function createForest(loaded, quality = 1) {
   const q = n => Math.round(n * (quality < 1 ? 0.6 + quality * 0.3 : 1));
   const group = new THREE.Group();
   group.name = 'forest';
+  addSurface(ROCK, { layer: 'rock', repeat: 0.33, keep: 0.2, bump: 1.3, moss: 0.75 });
+  group.userData.sets = [];
+  // picks the detailed or the simple version of every chunk; simpleOnly is used for the reflection
+  group.userData.updateDetail = (eye, simpleOnly = false) => {
+    for (const set of group.userData.sets) for (const m of set.meshes) {
+      const c = m.userData.centre, d = Math.hypot(eye.x - c.x, eye.z - c.z) - m.userData.reach;
+      m.visible = simpleOnly ? set.from > 0 && d < set.to : d >= set.from && d < set.to;
+    }
+  };
   const pick = names => names.map(n => loaded[n]).filter(Boolean);
   const offRoad = (x, z, d, w) => d > 72 || roadDist(x, z) > w;
   const dry = (x, z, d, w) => d > 84 || riverDist(x, z) > w;
@@ -228,6 +190,10 @@ export function createForest(loaded, quality = 1) {
     count: q(750), seed: 14, rMin: 4, rMax: 100, spacing: 1.2, scale: [0.7, 1.6],
     accept: (x, z, d) => dry(x, z, d, 3.2) && offRoad(x, z, d, 2.2) && !nearPad(x, z, -2),
   });
+  const grass = scatter({
+    count: quality >= 0.9 ? 9000 : 2200, seed: 19, rMin: 14, rMax: 78, spacing: 0.55, scale: [0.7, 1.35],
+    accept: (x, z, d) => dry(x, z, d, 5.4) && offRoad(x, z, d, 2.3) && !nearPad(x, z, -1.6),
+  });
   const rocks = scatter({
     count: 140, seed: 15, rMin: 4, rMax: 115, spacing: 3, scale: [0.6, 2.2],
     accept: (x, z, d) => offRoad(x, z, d, 2.5) && !nearPad(x, z, 0),
@@ -249,6 +215,7 @@ export function createForest(loaded, quality = 1) {
   populate(group, 'palms', palms, pick(['palm']), true);
   populate(group, 'bushes', bushes, pick(['bush']), true);
   populate(group, 'ferns', ferns, pick(['fern']), true);
+  populate(group, 'grass', grass, [], false);
   populate(group, 'rocks', rocks, pick(['rocks']), false);
   populate(group, 'pillars', pillars, pick(['pillar_broken']), false);
   populate(group, 'statues', statues, pick(['statue']), false);
@@ -267,8 +234,7 @@ export function makeArch(loaded, innerHeight) {
     g.add(mesh(box(1.6, 0.5, 1.6), M.stoneDark, { p: [s * w / 2, 0.25, 0] }));
   });
   g.add(mesh(box(w + 2.2, 1.2, 1.6), M.stoneLight, { p: [0, innerHeight + 0.6, 0] }));
-  g.add(mesh(lumpy(1, 1, 3, 0.25), M.moss, { p: [-1.5, innerHeight + 1.25, 0], s: [1.6, 0.35, 0.9] }));
-  for (let i = 0; i < 4; i++) g.add(mesh(box(0.15, 1.5 + (i % 2) * 1.2, 0.1), M.leaf2, { p: [-2 + i * 1.3, innerHeight - 0.6 - (i % 2) * 0.5, 0.82], shadow: false }));
+  g.add(ivy(-0.4, innerHeight + 1.1, 0.85, { length: 3.4, width: 5.5, size: 1.0, seed: 4 }), ivy(0.8, innerHeight + 1.1, -0.85, { length: 2.6, width: 5, size: 1.0, ry: Math.PI, seed: 9 }));
   return g;
 }
 

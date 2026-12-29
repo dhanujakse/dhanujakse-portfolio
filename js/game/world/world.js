@@ -1,16 +1,23 @@
 import * as THREE from 'three';
 import { createTerrain, createWater, createWaterfall, heightAt, riverDist, loopRadius } from './terrain.js';
 import { buildRuin, modelNamesFor, pickGltf } from './ruins.js';
-import { createForest, makeArch, makeBridge, windUniform } from './foliage.js';
+import { createForest, makeArch, makeBridge } from './foliage.js';
+import { loadTextures } from './textures.js';
 import { tryLoadModel, loadedModels } from './models.js';
 import { FlightPath } from '../path.js';
 import { STOPS, FOREST_MODELS, GLOW, stopPosition } from '../config.js';
 import { damp, lerp } from '../util.js';
+import { dressMaterials } from './shapes.js';
+import { setSurfaceQuality, surfaceUniforms, windUniform } from './surface.js';
 
 export async function createWorld(scene, onProgress = () => {}, quality = 1) {
   const shaderUniforms = [];
-  scene.add(createTerrain());
-  scene.add(createWater(shaderUniforms));
+  setSurfaceQuality(quality);
+  await loadTextures(quality, p => onProgress(p * 0.7));
+  dressMaterials();
+  const terrain = createTerrain();
+  const water = createWater(shaderUniforms, terrain.userData.heights);
+  scene.add(terrain, water);
   const fall = createWaterfall(shaderUniforms);
   scene.add(fall.mesh);
 
@@ -22,7 +29,7 @@ export async function createWorld(scene, onProgress = () => {}, quality = 1) {
   let done = 0;
   await Promise.all([...names].map(n => tryLoadModel(n).then(g => {
     if (g) loaded[n] = g;
-    onProgress(++done / names.size);
+    onProgress(0.7 + 0.3 * (++done / names.size));
   })));
 
   // ---- ruins ----
@@ -47,7 +54,8 @@ export async function createWorld(scene, onProgress = () => {}, quality = 1) {
   });
 
   // ---- forest ----
-  scene.add(createForest(loaded, quality));
+  const forest = createForest(loaded, quality);
+  scene.add(forest);
 
   // ---- flight path ----
   const path = new FlightPath(STOPS, ruins.map(r => r.perchWorld));
@@ -96,7 +104,7 @@ export async function createWorld(scene, onProgress = () => {}, quality = 1) {
   }
 
   return {
-    ruins, path, loaded, loadedModels,
+    ruins, path, loaded, loadedModels, water, forest,
     waterfallFoot: fall.foot,
     wake(i, now) {
       ruins.forEach(r => { r.active = false; });
@@ -109,6 +117,7 @@ export async function createWorld(scene, onProgress = () => {}, quality = 1) {
     },
     update(t, dt, fx) {
       windUniform.value = t;
+      surfaceUniforms.uGTime.value = t;
       for (const u of shaderUniforms) u.uTime.value = t;
       for (const r of ruins) {
         const local = t - r.wakeT;
@@ -123,6 +132,8 @@ export async function createWorld(scene, onProgress = () => {}, quality = 1) {
       while (mistT > 0.05) { mistT -= 0.05; fx && fx.mist(fall.foot); }
     },
     setNightWater(night) {
+      surfaceUniforms.uRimColor.value.setRGB(lerp(1.0, 0.30, night), lerp(0.80, 0.42, night), lerp(0.52, 0.85, night));
+      surfaceUniforms.uCaustic.value = lerp(1, 0.55, night);
       shaderUniforms.forEach(u => { if (u.uNight) u.uNight.value = night; if (u.uSky) u.uSky.value.setRGB(lerp(0.81, 0.12, night), lerp(0.91, 0.18, night), lerp(0.88, 0.3, night)); });
     },
     glowColor: i => GLOW[STOPS[i].glow],

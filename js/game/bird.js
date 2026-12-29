@@ -1,15 +1,42 @@
 import * as THREE from 'three';
-import { clamp, damp, lerp } from './util.js';
+import { clamp, damp, lerp, canvasTexture } from './util.js';
+import { addSurface } from './world/surface.js';
 
 // The guide bird, built from simple shapes to match the reference sheet:
 // round blue body, white face, peach belly, orange beak and feet, crest on top.
 // Faces +Z. About 1 unit tall.
 
-const mat = (color, rough = 0.55, emissive = 0x000000) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, emissive, emissiveIntensity: 0.35 });
+// fine feather noise, a little light through the wings and a bright fresnel edge so it reads against the forest
+const mat = (color, rough = 0.55, emissive = 0x000000, look = {}) => addSurface(
+  new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, emissive, emissiveIntensity: 0.35 }),
+  { sss: 0.5, sssTint: [1.1, 1.05, 1.1], rim: 0.9, ...look });
+
+// rows of small overlapping feathers, as a height map
+let plumage;
+function feathers() {
+  if (plumage) return plumage;
+  plumage = canvasTexture(256, 256, (g, w) => {
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, w);
+    const n = 8, s = w / n;
+    for (let row = -1; row <= n * 2 + 1; row++) for (let i = -1; i <= n; i++) {
+      const x = (i + (row % 2 ? 0.5 : 0)) * s + s / 2, y = row * s * 0.5;
+      const grd = g.createRadialGradient(x, y - s * 0.3, 0, x, y - s * 0.1, s * 0.72);
+      grd.addColorStop(0, '#444'); grd.addColorStop(0.8, '#ddd'); grd.addColorStop(1, '#fff');
+      g.fillStyle = grd; g.beginPath(); g.ellipse(x, y, s * 0.52, s * 0.72, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y - s * 0.5); g.lineTo(x, y + s * 0.6); g.stroke();
+    }
+  });
+  plumage.colorSpace = THREE.NoColorSpace;
+  plumage.wrapS = plumage.wrapT = THREE.RepeatWrapping;
+  plumage.repeat.set(4, 2.5); plumage.anisotropy = 4;
+  return plumage;
+}
 
 export function createBird() {
   const blue = mat(0x3a6fe6, 0.55, 0x0c2a7a), blueDark = mat(0x2d5fd0, 0.55, 0x0a2066), white = mat(0xfbfaf4), peach = mat(0xf5bf8c),
-    orange = mat(0xf29a2c, 0.5), black = mat(0x121212, 0.25), shine = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    orange = mat(0xf29a2c, 0.5), black = mat(0x121212, 0.25, 0x000000, { sss: 0, rim: 0.3 }), shine = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+  [blue, blueDark, white, peach].forEach(m => { m.bumpMap = feathers(); m.bumpScale = 0.45; });
 
   const root = new THREE.Group();     // positioned by the flight code
   const body = new THREE.Group();     // bobbing / leaning
