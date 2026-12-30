@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { M, mesh, box, cyl, cone, ico, lumpy, iconPlane, emissiveMat, halo, ivy, shrubPatch, leafCard, flame } from './shapes.js';
-import { greatCrown } from './trees.js';
+import { branch, greatCrown } from './trees.js';
 import { normalizeModel, findPerch } from './models.js';
 import { GLOW } from '../config.js';
 import { rng } from '../util.js';
@@ -24,16 +24,13 @@ function elderTree(stop, gltf, glows) {
   if (gltf) {
     const model = normalizeModel(gltf.scene, { height: stop.height, maxWidth: stop.height * 1.3 });
     g.add(model);
-    // find the trunk surface at ~45% height on the front side and hang a nest there
+    // find the trunk surface at ~45% height on the front side and let a branch grow there
     const y = stop.height * 0.42;
     const ray = new THREE.Raycaster(new THREE.Vector3(0, y, 60), new THREE.Vector3(0, 0, -1));
     const hit = ray.intersectObject(model, true)[0];
     const front = hit ? hit.point.z : 2.5;
-    const nest = makeNest();
-    nest.position.set(0.6, y, front + 0.9);
-    g.add(nest);
-    g.add(mesh(cyl(0.22, 0.32, 3, 6), M.bark, { p: [0.3, y - 0.3, front - 0.3], r: [Math.PI / 2 - 0.25, 0, 0] }));
-    perch = new THREE.Vector3(0.6, y + 0.25, front + 0.9);
+    perch = new THREE.Vector3(1.6, y, front + 1.4);
+    g.add(perchBranch(perch));
   } else {
     // gnarled trunk
     const trunkGeo = new THREE.CylinderGeometry(1.7, 3.4, 15, 44, 26);
@@ -63,12 +60,9 @@ function elderTree(stop, gltf, glows) {
       g.add(mesh(new THREE.SphereGeometry(0.28, 12, 8), eyeMat, { p: [x, 7.0, 2.62], s: [1, 0.6, 0.5] }));
       const h = halo(glow, 2.2, glows, 0.1); h.position.set(x, 7.0, 3.0); g.add(h);
     });
-    // nest on a branch in front
-    g.add(mesh(cyl(0.25, 0.4, 4.2, 6), M.bark, { p: [0.9, 9.4, 3.2], r: [Math.PI / 2 - 0.15, 0, -0.25] }));
-    const nest = makeNest();
-    nest.position.set(1.4, 9.75, 4.8);
-    g.add(nest);
-    perch = new THREE.Vector3(1.4, 10.0, 4.8);
+    // the branch the peacock starts from, reaching out beside the trunk
+    perch = new THREE.Vector3(3.7, 9.6, 3.3);
+    g.add(perchBranch(perch));
   }
   // icons around the trunk
   for (let i = 0; i < 3; i++) {
@@ -81,15 +75,12 @@ function elderTree(stop, gltf, glows) {
   return { group: g, perch, focusY: stop.cam.focusY, updates };
 }
 
-function makeNest() {
-  const n = new THREE.Group();
-  n.add(mesh(new THREE.TorusGeometry(0.85, 0.38, 8, 18), M.twig, { r: [Math.PI / 2, 0, 0] }));
-  n.add(mesh(new THREE.CircleGeometry(0.75, 14), M.wood, { p: [0, -0.1, 0], r: [-Math.PI / 2, 0, 0] }));
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2;
-    n.add(mesh(cyl(0.04, 0.04, 0.9, 4), M.twig, { p: [Math.cos(a) * 0.95, 0.05, Math.sin(a) * 0.95], r: [0.4, -a, 1.3] }));
-  }
-  return n;
+// a living branch to stand on; `at` is where the feet go
+function perchBranch(at) {
+  const b = branch(21), g = new THREE.Group();
+  g.add(mesh(b.wood, M.bark), mesh(b.leaves, leafCard));
+  g.position.copy(at);
+  return g;
 }
 
 // ---------- 1. Temple of Learning ----------

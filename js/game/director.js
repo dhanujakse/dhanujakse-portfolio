@@ -214,7 +214,7 @@ export function createDirector({ camera, bird, world, fx, env, ui, audio, reduce
 
     // glow light at the active ruin
     const r = ruins[state.current];
-    light.position.copy(r.focus).addScaledVector(r.front, 2.5);
+    light.position.copy(r.focus).addScaledVector(r.front, r.stop.key === 'nest' ? 7 : 2.5); // clear of the thick trunk
     light.color.setHex(world.glowColor(state.current));
     light.intensity = state.mode === 'flying' ? damp(light.intensity, 0, 3, dt) : damp(light.intensity, r.level * 22, 3, dt);
   }

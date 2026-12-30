@@ -107,8 +107,11 @@ function grow(wood, tips, r, o, p, d, len, rad, level) {
     pts.push({ p: q.clone(), r: lerp(rad, end, k / segs) });
     if (level >= o.leafFrom) for (let j = 0; j < o.perSeg; j++) tips.push({ p: q.clone().add(V(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(o.spread)), d: dir.clone() });
   }
-  if (level <= o.woodTo) wood.tube(pts, Math.max(3, o.sides - level * 2));
+  // bare twigs that would hang below `floor` are left out, together with everything on them
+  const hidden = o.hidden, hide = hidden || (level > 0 && o.floor !== undefined && pts.some(q => q.p.y < o.floor));
+  if (level <= o.woodTo && !hide) wood.tube(pts, Math.max(3, o.sides - level * 2));
   if (level === o.levels) return;
+  o.hidden = hide;
   const n = o.forks[level], off = r() * 6.28;
   for (let i = 0; i < n; i++) {
     const from = pts[i === 0 ? segs : 1 + Math.floor(r() * (segs - 0.01))];
@@ -116,6 +119,7 @@ function grow(wood, tips, r, o, p, d, len, rad, level) {
     const nd = dir.clone().addScaledVector(side, i === 0 ? 0.35 : 0.75 + r() * 0.5).normalize();
     grow(wood, tips, r, o, from.p, nd, len * (0.62 + r() * 0.2), from.r * 0.72, level + 1);
   }
+  o.hidden = hidden;
 }
 
 // Trunk with a flared, buttressed foot
@@ -211,13 +215,32 @@ export function grass(seed, { h = 0.75 } = {}) {
 // Crown for the Elder Tree: heavy limbs from a point on its own carved trunk
 export function greatCrown(seed, { y = 13, reach = 6.2, limbs = 9, girth = 1.0 } = {}) {
   const r = rng(seed), wood = new Wood(), cards = new Cards(), tips = [];
-  const o = { levels: 2, leafFrom: 1, woodTo: 2, perSeg: 5, spread: 2.4, crook: 0.55, lift: 0.04, sides: 10, forks: [4, 3] };
+  const o = { levels: 2, leafFrom: 1, woodTo: 2, perSeg: 5, spread: 2.4, crook: 0.55, lift: 0.04, sides: 10, forks: [4, 3], floor: y + 0.4 };
   for (let i = 0; i < limbs; i++) {
     const a = (i / limbs) * 6.28 + r() * 0.4;
     grow(wood, tips, r, o, V(Math.cos(a) * 0.9, y + r() * 1.5, Math.sin(a) * 0.9), V(Math.cos(a), i % 3 === 0 ? 1.5 : 0.55, Math.sin(a)).normalize(), reach * (0.8 + r() * 0.35), girth * (0.75 + r() * 0.4), 0);
   }
-  // keep the crown above the nest, so the bird is never hidden
+  // keep the crown above the perch, so the bird is never hidden
   leafUp(cards, tips.filter(t => t.p.y > y + 2.6), { tile: TILE.maple, size: 2.7, r, far: false });
+  return done(wood, cards);
+}
+
+// One old branch to stand on. The origin is the spot on top of it where the feet go:
+// it comes out of the trunk behind (-x, -z), levels off here, then thins out and rises (+x).
+export function branch(seed) {
+  const r = rng(seed), wood = new Wood(), cards = new Cards(), tips = [];
+  const bones = [[-3.3, -2.3, -3.0, 0.80], [-2.4, -1.35, -2.15, 0.58], [-1.35, -0.62, -1.15, 0.42], [-0.55, -0.35, -0.42, 0.34], [0, -0.29, 0, 0.30],
+    [0.6, -0.27, 0.32, 0.27], [1.4, -0.32, 0.55, 0.23], [2.3, -0.22, 0.62, 0.18], [3.2, 0.12, 0.8, 0.12], [4.0, 0.62, 0.85, 0.06], [4.5, 0.98, 0.95, 0.02]];
+  const curve = new THREE.CatmullRomCurve3(bones.map(([x, y, z]) => V(x, y, z))), N = 40, K = bones.length - 1;
+  const at = f => { const k = Math.min(f * K, K - 1e-4), i = Math.floor(k); return { p: curve.getPoint(f), r: lerp(bones[i][3], bones[i + 1][3], k - i) }; };
+  wood.tube(Array.from({ length: N + 1 }, (_, i) => { const q = at(i / N); q.flare = 0.5; q.r *= 1 + Math.sin(i * 1.7) * 0.03; return q; }), 14, 0.16, 2);
+  // side twigs: [place along the branch, direction, length]. None near the feet, so nothing crosses the bird
+  const o = { levels: 1, leafFrom: 0, woodTo: 1, perSeg: 2, spread: 0.35, crook: 0.45, lift: 0.03, sides: 6, forks: [3] };
+  for (const [f, d, len] of [[0.66, V(0.5, -0.35, 0.9), 1.2], [0.74, V(0.7, 0.5, -0.8), 1.2], [0.82, V(0.9, -0.3, 0.7), 1.3], [0.90, V(0.6, 0.9, 0.2), 1.2], [1, V(1, 0.5, 0.1), 0.9]]) {
+    const q = at(f);
+    grow(wood, tips, r, o, q.p, d.normalize(), len, Math.max(0.03, q.r * 0.4), 0);
+  }
+  leafUp(cards, tips, { tile: TILE.maple, size: 0.95, r, far: false });
   return done(wood, cards);
 }
 
