@@ -12,7 +12,7 @@ import { ScenePass } from './scenepass.js';
 import { createReflection } from './reflection.js';
 import { installSoftShadows } from './world/surface.js';
 import { createDirector } from './director.js';
-import { createUI, loader } from './ui.js?v=5';
+import { createUI, loader } from './ui.js?v=6';
 import { createAudio } from './audio.js';
 import { damp, prefersReducedMotion, isMobile } from './util.js';
 
@@ -151,7 +151,7 @@ async function boot() {
   fitWindow(); // the window may have changed while the world was loading
 
   // warm up shaders so the first frames do not stutter
-  ld.progress(0.9, 'Lighting the runes…');
+  ld.progress(0.9, 'Lighting the ruins…');
   camera.position.set(10, 95, 150); camera.lookAt(0, 0, 0);
   env.focus(new THREE.Vector3());
   // compile in the background for the target we really draw to, so nothing is built twice
@@ -256,6 +256,7 @@ async function boot() {
 
 
   // ---- loop with automatic quality drop on slow devices ----
+  const fires = world.ruins.filter(r => r.stop.key === 'projects' || r.stop.key === 'leadership');
   let t = 0, frames = 0, slow = 0, last = performance.now(), windowStart = last;
   function tick(dt) {
     t += dt;
@@ -265,7 +266,7 @@ async function boot() {
     world.update(t, dt, fx);
     director.update(dt, t);
     fx.update(dt, t, bird.object.position, night);
-    audio.fall(camera.position.distanceTo(world.waterfallFoot));
+    audio.listen(camera.position.distanceTo(world.waterfallFoot), Math.min(...fires.map(r => camera.position.distanceTo(r.focus))));
     ui.updateMap(bird.object.position);
   }
   // test helper: fast-forward the world without waiting for real time

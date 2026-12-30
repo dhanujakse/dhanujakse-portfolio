@@ -25,6 +25,9 @@ export function createDirector({ camera, bird, world, fx, env, ui, audio, reduce
   camera.position.copy(camPos);
   camera.lookAt(camLook);
 
+  bird.on.flap = audio.wing;
+  bird.on.fan = audio.fan;
+
   // the glow light that sits at the active ruin
   const light = new THREE.PointLight(0xffffff, 0, 24, 1.8);
   light.castShadow = false;
@@ -83,7 +86,7 @@ export function createDirector({ camera, bird, world, fx, env, ui, audio, reduce
     state.mode = 'flying';
     bird.state.mode = 'flying';
     fx.puff(bird.object.position, 18);
-    audio.flap();
+    audio.call();
     ui.setStatus({ current: state.current, target: to, flying: true });
     if (reduced) ui.fade(true);
   }
@@ -100,7 +103,7 @@ export function createDirector({ camera, bird, world, fx, env, ui, audio, reduce
     fx.wake(r.base, r.stop.key === 'experience' ? 11 : 6.5, world.glowColor(state.current));
     fx.puff(r.perchWorld, 22);
     bird.hop(0.18);
-    audio.chime(state.current);
+    audio.arrive(state.current);
     ui.setStatus({ current: state.current, flying: false });
     if (reduced) ui.fade(false);
     if (state.queued !== null && state.queued !== state.current) {
@@ -151,7 +154,7 @@ export function createDirector({ camera, bird, world, fx, env, ui, audio, reduce
         world.wake(0, t);
         bird.display();
         fx.wake(ruins[0].base, 6.5, world.glowColor(0));
-        audio.chime(0);
+        audio.arrive(0);
         ui.setStatus({ current: 0, flying: false });
         if (state.queued !== null && state.queued !== 0) {
           const q = state.queued; state.queued = null;

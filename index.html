@@ -8,30 +8,33 @@
   <meta property="og:title" content="Dhanuja K S E | The Lost Grove">
   <meta property="og:description" content="An interactive 3D portfolio: AI × Cybersecurity.">
   <meta name="theme-color" content="#16241a">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%2316241a'/%3E%3Cpath d='M50 18v64M50 36l18-12M50 52l-18-10M50 66l16-8' stroke='%2349f2d6' stroke-width='8' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%2316241a'/%3E%3Cpath d='M36 32L18 50l18 18M64 32l18 18-18 18M57 26L43 74' stroke='%2349f2d6' stroke-width='8' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/game.css">
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/game.css?v=8">
   <script type="importmap">
     { "imports": {
       "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/",
-      "./js/game/bird.js": "./js/game/bird.js?v=7",
-      "./js/game/audio.js": "./js/game/audio.js?v=7",
-      "./js/game/director.js": "./js/game/director.js?v=7",
-      "./js/game/fx.js": "./js/game/fx.js?v=7",
-      "./js/game/reflection.js": "./js/game/reflection.js?v=7",
-      "./js/game/scenepass.js": "./js/game/scenepass.js?v=7",
-      "./js/game/world/environment.js": "./js/game/world/environment.js?v=7",
-      "./js/game/world/foliage.js": "./js/game/world/foliage.js?v=7",
-      "./js/game/world/models.js": "./js/game/world/models.js?v=7",
-      "./js/game/world/shapes.js": "./js/game/world/shapes.js?v=7",
-      "./js/game/world/surface.js": "./js/game/world/surface.js?v=7",
-      "./js/game/world/terrain.js": "./js/game/world/terrain.js?v=7",
-      "./js/game/world/trees.js": "./js/game/world/trees.js?v=7",
-      "./js/game/world/textures.js": "./js/game/world/textures.js?v=7",
-      "./js/game/world/ruins.js": "./js/game/world/ruins.js?v=7",
-      "./js/game/world/world.js": "./js/game/world/world.js?v=7"
+      "./js/game/bird.js": "./js/game/bird.js?v=8",
+      "./js/game/audio.js": "./js/game/audio.js?v=8",
+      "./js/game/director.js": "./js/game/director.js?v=8",
+      "./js/game/icons.js": "./js/game/icons.js?v=8",
+      "./js/game/util.js": "./js/game/util.js?v=8",
+      "./js/game/config.js": "./js/game/config.js?v=8",
+      "./js/game/fx.js": "./js/game/fx.js?v=8",
+      "./js/game/reflection.js": "./js/game/reflection.js?v=8",
+      "./js/game/scenepass.js": "./js/game/scenepass.js?v=8",
+      "./js/game/world/environment.js": "./js/game/world/environment.js?v=8",
+      "./js/game/world/foliage.js": "./js/game/world/foliage.js?v=8",
+      "./js/game/world/models.js": "./js/game/world/models.js?v=8",
+      "./js/game/world/shapes.js": "./js/game/world/shapes.js?v=8",
+      "./js/game/world/surface.js": "./js/game/world/surface.js?v=8",
+      "./js/game/world/terrain.js": "./js/game/world/terrain.js?v=8",
+      "./js/game/world/trees.js": "./js/game/world/trees.js?v=8",
+      "./js/game/world/textures.js": "./js/game/world/textures.js?v=8",
+      "./js/game/world/ruins.js": "./js/game/world/ruins.js?v=8",
+      "./js/game/world/world.js": "./js/game/world/world.js?v=8"
     } }
   </script>
 </head>
@@ -43,8 +46,8 @@
 
   <div id="loader" role="status">
     <div class="loader-inner">
-      <div class="loader-rune" aria-hidden="true">
-        <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="34"/><path d="M50 22v56M50 38l16-10M50 54l-16-10M50 68l14-8"/></svg>
+      <div class="loader-mark" aria-hidden="true">
+        <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="34"/><path d="M41 38L28 50l13 12M59 38l13 12-13 12M54 34l-8 32"/></svg>
       </div>
       <p class="loader-kicker">Dhanuja K S E</p>
       <h1>The Lost Grove</h1>
@@ -70,6 +73,6 @@
     <p>Contact: <a href="mailto:dhanujakse@gmail.com">dhanujakse@gmail.com</a>, <a href="https://linkedin.com/in/dhanuja-kse/">LinkedIn</a>, <a href="https://github.com/dhanujakse">GitHub</a>, <a href="Dhanuja-KSE-Resume.pdf">Resume</a>.</p>
   </section>
 
-  <script type="module" src="js/game/main.js?v=7"></script>
+  <script type="module" src="js/game/main.js?v=8"></script>
 </body>
 </html>

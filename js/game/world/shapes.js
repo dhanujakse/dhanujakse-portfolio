@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { runeTexture, fbm } from '../util.js';
+import { fbm } from '../util.js';
+import { iconTexture } from '../icons.js';
 import { addSurface, addWind, surfaceUniforms } from './surface.js';
 import { foliageMap } from './textures.js';
 import { ivy as ivyGeometry, shrub } from './trees.js';
@@ -139,9 +140,9 @@ export function lumpy(r, detail, seed, amount = 0.18) {
 // ---------- glowing bits ----------
 // Each glow is { delay, apply(level) }. level 0 = asleep, 1 = awake, >1 = burst while waking.
 
-export function glyphPlane(size, color, seed, glows, delay = 0) {
+export function iconPlane(size, color, icon, glows, delay = 0) {
   const mat = new THREE.MeshBasicMaterial({
-    map: runeTexture(seed), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    map: iconTexture(icon), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     color: new THREE.Color(color), toneMapped: false, side: THREE.DoubleSide,
   });
   const base = new THREE.Color(color);

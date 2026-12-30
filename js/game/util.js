@@ -60,55 +60,6 @@ export function dotTexture() {
   });
 }
 
-// procedural "ancient rune" glyph drawn with strokes
-export function drawGlyph(g, cx, cy, size, seed) {
-  const r = rng(seed);
-  g.beginPath();
-  const pts = [];
-  for (let i = 0; i < 5; i++) pts.push([cx + (r() - 0.5) * size, cy + (r() - 0.5) * size * 1.3]);
-  g.moveTo(cx, cy - size * 0.65); g.lineTo(cx, cy + size * 0.65);
-  for (let i = 0; i < 3; i++) {
-    const [x, y] = pts[i];
-    g.moveTo(cx, y); g.lineTo(x, y + (r() - 0.5) * size * 0.6);
-  }
-  if (r() > 0.5) { g.moveTo(cx - size * 0.3, cy - size * 0.2); g.lineTo(cx + size * 0.3, cy + size * 0.2); }
-  if (r() > 0.6) { g.moveTo(cx + size * 0.35, cy - size * 0.45); g.arc(cx, cy - size * 0.45, size * 0.35, 0, Math.PI); }
-  g.stroke();
-}
-
-export function runeTexture(seed = 7, color = '#bffcf2') {
-  return canvasTexture(256, 256, (g, w, h) => {
-    g.clearRect(0, 0, w, h);
-    g.strokeStyle = color; g.lineWidth = 14; g.lineCap = 'round'; g.lineJoin = 'round';
-    g.shadowColor = color; g.shadowBlur = 18;
-    drawGlyph(g, w / 2, h / 2, 150, seed);
-  });
-}
-
-export function runeRingTexture(seed = 3) {
-  return canvasTexture(1024, 1024, (g, w) => {
-    const c = w / 2;
-    g.clearRect(0, 0, w, w);
-    g.strokeStyle = '#ffffff'; g.lineCap = 'round';
-    g.lineWidth = 10; g.beginPath(); g.arc(c, c, w * 0.47, 0, Math.PI * 2); g.stroke();
-    g.lineWidth = 5; g.beginPath(); g.arc(c, c, w * 0.36, 0, Math.PI * 2); g.stroke();
-    g.lineWidth = 3; g.beginPath(); g.arc(c, c, w * 0.30, 0, Math.PI * 2); g.stroke();
-    const n = 16;
-    g.lineWidth = 7;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      g.save(); g.translate(c + Math.cos(a) * w * 0.415, c + Math.sin(a) * w * 0.415); g.rotate(a + Math.PI / 2);
-      drawGlyph(g, 0, 0, 52, seed * 31 + i);
-      g.restore();
-    }
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      g.beginPath(); g.moveTo(c + Math.cos(a) * w * 0.30, c + Math.sin(a) * w * 0.30);
-      g.lineTo(c + Math.cos(a + Math.PI / 6) * w * 0.12, c + Math.sin(a + Math.PI / 6) * w * 0.12); g.stroke();
-    }
-  });
-}
-
 export function prefersReducedMotion() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }

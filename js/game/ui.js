@@ -1,4 +1,5 @@
-import { CONTENT, PROFILE } from './content.js?v=4';
+import { CONTENT, PROFILE } from './content.js?v=5';
+import { iconSvg } from './icons.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ext = url => /^https?:|^mailto:/.test(url) || /\.(pdf|jpe?g|png|html)$/i.test(url);
@@ -50,10 +51,10 @@ const R = {
   skills(c) {
     return `
       <div class="tabs" role="tablist">
-        ${c.groups.map((g, i) => `<button role="tab" class="tab${i ? '' : ' active'}" data-skill="${i}" aria-selected="${!i}"><span class="rune">${esc(g.rune)}</span>${esc(g.name)}</button>`).join('')}
+        ${c.groups.map((g, i) => `<button role="tab" class="tab${i ? '' : ' active'}" data-skill="${i}" aria-selected="${!i}"><span class="tab-icon">${iconSvg(g.icon)}</span>${esc(g.name)}</button>`).join('')}
       </div>
       ${c.groups.map((g, i) => `<div class="tabpanel${i ? '' : ' active'}" data-skillpanel="${i}" role="tabpanel">${chips(g.items, 'chip chip-lg')}</div>`).join('')}
-      <p class="tip">Tap a rune stone in the world to read it.</p>`;
+      <p class="tip">Tap a glowing stone in the world to read it.</p>`;
   },
   experience(c) {
     const ordered = c.items.map((e, i) => ({ e, i })).reverse();

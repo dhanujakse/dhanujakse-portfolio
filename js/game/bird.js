@@ -352,10 +352,11 @@ export function createBird() {
     show: Infinity,      // seconds until the fan opens or closes
     wantOpen: false, glow: 0,
   };
-  let was = 'perched';
+  let was = 'perched', beat = 0;
+  const on = { flap() {}, fan() {} };   // the director listens here to play sounds
 
   // open the fan with a flash of light through the eyes
-  function display() { st.wantOpen = true; st.show = 20; st.glow = 1; }
+  function display() { st.wantOpen = true; st.show = 20; st.glow = 1; on.fan(true); }
 
   function update(dt, t, ctx = {}) {
     const flying = st.mode === 'flying';
@@ -370,6 +371,8 @@ export function createBird() {
       const burst = Math.pow(Math.max(0, Math.sin(t * 1.5)), 4) * 0.85;
       st.flapPower = damp(st.flapPower, Math.max(takeoff, landing * 0.9, burst, ctx.climb > 0.15 ? 0.7 : 0), 6, dt);
       st.phase += dt * lerp(2.6, 4.4, st.flapPower) * Math.PI * 2 * (0.25 + 0.75 * st.flapPower);
+      const beats = Math.floor(st.phase / (Math.PI * 2) + 0.25);   // counts the downstrokes
+      if (beats !== beat) { beat = beats; if (st.flapPower > 0.25) on.flap(st.flapPower); }
       const glide = 0.14 + landing * 0.45;
       lift = lerp(glide, Math.sin(st.phase) * 0.85 + 0.18, st.flapPower);
       tip = lerp(0.18, Math.sin(st.phase - 0.9) * 0.55, st.flapPower);   // the tips follow a moment later
@@ -386,7 +389,7 @@ export function createBird() {
       st.legsOut = damp(st.legsOut, 1, 8, dt);
       // the fan stays open most of the time and closes for a short rest
       st.show -= dt;
-      if (st.show < 0) { st.wantOpen = !st.wantOpen; st.show = st.wantOpen ? 20 : 6; }
+      if (st.show < 0) { st.wantOpen = !st.wantOpen; st.show = st.wantOpen ? 20 : 6; on.fan(st.wantOpen); }
     }
     st.fold = damp(st.fold, wantFold, flying ? 12 : 7, dt);
     setWings(lift, tip, smoothstep(0, 1, st.fold), sweep);
@@ -435,7 +438,7 @@ export function createBird() {
   return {
     object: root,
     state: st,
-    update, display,
+    update, display, on,
     // a small hop when landing
     hop(height = 0.25) {
       const start = performance.now();

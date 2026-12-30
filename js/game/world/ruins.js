@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { M, mesh, box, cyl, cone, ico, lumpy, glyphPlane, emissiveMat, halo, ivy, shrubPatch, leafCard, flame } from './shapes.js';
+import { M, mesh, box, cyl, cone, ico, lumpy, iconPlane, emissiveMat, halo, ivy, shrubPatch, leafCard, flame } from './shapes.js';
 import { greatCrown } from './trees.js';
 import { normalizeModel, findPerch } from './models.js';
 import { GLOW } from '../config.js';
-import { runeRingTexture, rng } from '../util.js';
+import { rng } from '../util.js';
+import { iconRingTexture, STOP_ICONS } from '../icons.js';
 
 // Each builder returns { group, perch, focusY, glows, update, clickables }.
 // perch: local position where the bird stands. glows: things that light up when the ruin wakes.
@@ -69,9 +70,9 @@ function elderTree(stop, gltf, glows) {
     g.add(nest);
     perch = new THREE.Vector3(1.4, 10.0, 4.8);
   }
-  // runes around the trunk
+  // icons around the trunk
   for (let i = 0; i < 3; i++) {
-    const gp = glyphPlane(1.3, glow, 40 + i, glows, 0.2 + i * 0.15);
+    const gp = iconPlane(1.3, glow, STOP_ICONS.nest[i], glows, 0.2 + i * 0.15);
     const a = -0.7 + i * 0.7;
     gp.position.set(Math.sin(a) * 3.05, 2.6 + i * 0.2, Math.cos(a) * 3.05);
     gp.rotation.y = a;
@@ -121,8 +122,8 @@ function temple(stop, gltf, glows) {
     g.add(mesh(box(1.0, 0.3, 1.0), M.stoneDark, { p: [x, 1.4 + h + 0.15, 5.6] }));
   });
   g.add(mesh(cyl(0.38, 0.38, 1.6, 8), M.stoneLight, { p: [5.6, 0.4, 7.4], r: [0, 0.4, Math.PI / 2] }));
-  // runes above the door
-  [-1.6, 0, 1.6].forEach((x, i) => { const gp = glyphPlane(0.9, glow, 10 + i, glows, 0.1 + i * 0.12); gp.position.set(x, 7.25, 0.92); g.add(gp); });
+  // icons above the door
+  [-1.6, 0, 1.6].forEach((x, i) => { const gp = iconPlane(1.0, glow, STOP_ICONS.education[i], glows, 0.1 + i * 0.12); gp.position.set(x, 7.25, 0.92); g.add(gp); });
   moss(g, -5.2, 1.45, 4.5, 1.2, 1); moss(g, 4.6, 2.85, 3.4, 1.0, 2); moss(g, -3, 4.25, 1.8, 1.1, 3); moss(g, 2.5, 7.8, -1, 0.9, 4);
   g.add(ivy(-2.4, 7.85, 0.98, { length: 3.2, width: 0.5, size: 0.55, seed: 2 }), ivy(2.66, 7.8, -1.2, { length: 3.2, width: 3, ry: Math.PI / 2, seed: 5 }), ivy(5.05, 2.8, -0.5, { length: 1.8, width: 6, ry: Math.PI / 2, seed: 7 }));
   const h = halo(glow, 4, glows, 0.3); h.position.set(0, 5.4, 1.6); g.add(h);
@@ -148,7 +149,7 @@ function runeStones(stop, gltf, glows) {
       moss(stone, 0.1, 4.95, 0, 0.55, i + 7);
     }
     sg.add(stone);
-    const gp = glyphPlane(1.4, glow, 70 + i * 13, glows, 0.15 + i * 0.25);
+    const gp = iconPlane(1.4, glow, STOP_ICONS.skills[i], glows, 0.15 + i * 0.25);
     gp.position.set(0, 2.9, 0.6);
     sg.add(gp);
     const hl = halo(glow, 3, glows, 0.15 + i * 0.25); hl.position.set(0, 2.9, 0.9); sg.add(hl);
@@ -268,10 +269,10 @@ function observatory(stop, gltf, glows) {
   g.add(mesh(new THREE.SphereGeometry(2.5, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.stoneGrey, { p: [0, 8.1, 0] }));
   g.add(mesh(box(0.6, 2.4, 5.2), M.dark, { p: [0, 9.2, 0.2], r: [0.3, 0, 0], s: [1, 1, 0.5], shadow: false }));
   g.add(mesh(box(1.1, 2, 0.3), M.dark, { p: [0, 1.8, 2.68], shadow: false }));
-  // star runes around the tower
+  // icons around the tower
   for (let i = 0; i < 5; i++) {
     const a = -0.9 + i * 0.45;
-    const gp = glyphPlane(0.9, glow, 90 + i, glows, 0.1 + i * 0.1);
+    const gp = iconPlane(1.0, glow, STOP_ICONS.research[i], glows, 0.1 + i * 0.1);
     gp.position.set(Math.sin(a) * 2.62, 5.6, Math.cos(a) * 2.62); gp.rotation.y = a;
     g.add(gp);
   }
@@ -341,7 +342,7 @@ function vault(stop, gltf, glows) {
   [-2.3, 2.3].forEach(x => g.add(mesh(box(1.3, 5.6, 1.3), M.stone, { p: [x, 2.8, 2.6] })));
   g.add(mesh(box(6.4, 1.2, 1.6), M.stoneLight, { p: [0, 6.2, 2.6] }));
   g.add(mesh(box(3.3, 4.9, 0.4), M.dark, { p: [0, 2.45, 2.2], shadow: false }));
-  [-1.8, 0, 1.8].forEach((x, i) => { const gp = glyphPlane(0.85, glow, 120 + i, glows, 0.1 + i * 0.12); gp.position.set(x, 6.2, 3.42); g.add(gp); });
+  [-1.8, 0, 1.8].forEach((x, i) => { const gp = iconPlane(0.95, glow, STOP_ICONS.achievements[i], glows, 0.1 + i * 0.12); gp.position.set(x, 6.2, 3.42); g.add(gp); });
   // altar + golden idol
   g.add(mesh(box(2.2, 1.0, 1.3), M.stoneDark, { p: [0, 0.5, 5.3] }));
   const idol = new THREE.Group(); idol.position.set(0, 1.0, 5.3); g.add(idol);
@@ -438,10 +439,10 @@ function genericModel(stop, gltf, glows) {
   g.add(m);
   const box3 = new THREE.Box3().setFromObject(m);
   const r = Math.max(box3.max.x, box3.max.z, 2) + 0.8;
-  // floating glyphs circle the model when it wakes
+  // floating icons circle the model when it wakes
   const ring = new THREE.Group();
   for (let i = 0; i < 6; i++) {
-    const gp = glyphPlane(1.0, glow, 200 + i, glows, 0.1 + i * 0.1);
+    const gp = iconPlane(1.0, glow, STOP_ICONS[stop.key][i % STOP_ICONS[stop.key].length], glows, 0.1 + i * 0.1);
     const a = (i / 6) * Math.PI * 2;
     gp.position.set(Math.cos(a) * r, stop.height * 0.45, Math.sin(a) * r);
     gp.rotation.y = -a + Math.PI / 2;
@@ -461,10 +462,10 @@ const BUILDERS = {
 export function buildRuin(stop, gltf) {
   const glows = [];
   const built = BUILDERS[stop.key](stop, gltf, glows);
-  // glowing rune circle on the ground
+  // glowing circle on the ground
   const radius = stop.key === 'experience' ? 13 : stop.key === 'nest' ? 9 : 8;
   const ringMat = new THREE.MeshBasicMaterial({
-    map: runeRingTexture(stop.angle), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    map: iconRingTexture(STOP_ICONS[stop.key]), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     color: new THREE.Color(GLOW[stop.glow]), toneMapped: false, opacity: 0.12,
   });
   const ring = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2), ringMat);
