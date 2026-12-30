@@ -129,7 +129,7 @@ export async function createWorld(scene, onProgress = () => {}, quality = 1) {
         if (r.updates) for (const u of r.updates) u(t, dt, r.level);
       }
       mistT += dt;
-      while (mistT > 0.05) { mistT -= 0.05; fx && fx.mist(fall.foot); }
+      while (mistT > 0.04) { mistT -= 0.04; fx && fx.mist(fall.foot); }
     },
     setNightWater(night) {
       surfaceUniforms.uRimColor.value.setRGB(lerp(1.0, 0.30, night), lerp(0.80, 0.42, night), lerp(0.52, 0.85, night));

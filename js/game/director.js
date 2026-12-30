@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { clamp, damp, dampV3, smoothstep, easeInOutCubic, easeInOutSine, lerp } from './util.js';
 import { heightAt } from './world/terrain.js';
 
-// Moves the bird between ruins and drives the camera.
+// Moves the peacock between ruins and drives the camera.
 export function createDirector({ camera, bird, world, fx, env, ui, audio, reduced, isMobile }) {
   const { path, ruins } = world;
   const n = ruins.length;
@@ -20,8 +20,8 @@ export function createDirector({ camera, bird, world, fx, env, ui, audio, reduce
     t: 0,
   };
 
-  const camPos = new THREE.Vector3(0, 90, 140);
-  const camLook = new THREE.Vector3(0, 0, 0);
+  const camPos = new THREE.Vector3(-4, 30, -30); // the opening shot looks across the valley at the waterfall
+  const camLook = new THREE.Vector3(14, 7, 74);
   camera.position.copy(camPos);
   camera.lookAt(camLook);
 
@@ -64,7 +64,7 @@ export function createDirector({ camera, bird, world, fx, env, ui, audio, reduce
     const flat = tmpD.set(t.x, 0, t.z).normalize();
     // three-quarter view from above and to the side, so the wings and face read clearly
     const sideV = tmpA.set(flat.z, 0, -flat.x).multiplyScalar(f.side);
-    outPos.copy(p).addScaledVector(flat, -5.2).addScaledVector(sideV, 3.2).addScaledVector(up, 3.0);
+    outPos.copy(p).addScaledVector(flat, -6.6).addScaledVector(sideV, 4.0).addScaledVector(up, 3.3);
     outLook.copy(p).addScaledVector(t, 3.5).addScaledVector(up, 0.2);
   }
 
@@ -131,7 +131,7 @@ export function createDirector({ camera, bird, world, fx, env, ui, audio, reduce
 
   // ---------- per frame ----------
   const wantPos = new THREE.Vector3(), wantLook = new THREE.Vector3();
-  const introFrom = new THREE.Vector3(6, 68, 118), introLookFrom = new THREE.Vector3(0, 0, 0);
+  const introFrom = new THREE.Vector3(-4, 30, -30), introLookFrom = new THREE.Vector3(14, 7, 74);
 
   function update(dt, t) {
     state.t = t;
@@ -149,6 +149,7 @@ export function createDirector({ camera, bird, world, fx, env, ui, audio, reduce
       if (k >= 1) {
         state.mode = 'perched';
         world.wake(0, t);
+        bird.display();
         fx.wake(ruins[0].base, 6.5, world.glowColor(0));
         audio.chime(0);
         ui.setStatus({ current: 0, flying: false });

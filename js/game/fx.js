@@ -209,7 +209,8 @@ export function createFX(scene, env, { quality = 1 } = {}) {
     },
     mist(p) {
       const a = Math.random() * Math.PI * 2;
-      emit(tmpV.set(p.x + Math.cos(a) * 2.5, p.y + 0.3, p.z + Math.sin(a) * 2.5), new THREE.Vector3(Math.cos(a) * 0.6, 0.8 + Math.random() * 0.8, Math.sin(a) * 0.6), 0x4a5a5c, 2.2);
+      const d = 1 + Math.random() * 5;
+      emit(tmpV.set(p.x + Math.cos(a) * d, p.y + 0.3, p.z + Math.sin(a) * d), new THREE.Vector3(Math.cos(a) * 0.9, 1.6 + Math.random() * 2.4, Math.sin(a) * 0.9), 0x5a6c6e, 2.0, { grav: 1.4 });
     },
   };
 }

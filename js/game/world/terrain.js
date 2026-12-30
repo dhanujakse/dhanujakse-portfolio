@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { fbm, lerp, smoothstep } from '../util.js';
+import { fbm, lerp, rng, smoothstep } from '../util.js';
 import { STOPS, WORLD, stopPosition } from '../config.js';
 import { lumpy } from './shapes.js';
 import { addSurface, surfaceUniforms } from './surface.js';
@@ -22,6 +22,25 @@ function riverAmount(x, z) {
   return (1 - smoothstep(3.0, 8.5, riverDist(x, z))) * along;
 }
 
+// where the river enters the valley: a cliff with a waterfall and a round pool below it
+export const FALL = (() => {
+  let z = 70;
+  while (Math.hypot(riverX(z), z) < 80) z += 0.25;
+  const dir = new THREE.Vector3(riverX(z), 0, z).normalize();
+  const p = dir.clone().multiplyScalar(80);
+  return { x: p.x, z: p.z, dir, side: new THREE.Vector3(-dir.z, 0, dir.x), top: 25 };
+})();
+function carveFall(h, x, z) {
+  const out = (x - FALL.x) * FALL.dir.x + (z - FALL.z) * FALL.dir.z, along = (x - FALL.x) * FALL.side.x + (z - FALL.z) * FALL.side.z;
+  if (out < -26 || out > 30 || Math.abs(along) > 34) return h;
+  // the cliff behind stands tall and steep, and carries the stream to its lip
+  const wall = smoothstep(0.5, 4.5, out) * (1 - smoothstep(14, 32, Math.abs(along))) * (1 - smoothstep(16, 30, out));
+  h = lerp(h, Math.max(h, FALL.top + 1.2), wall);
+  h = lerp(h, FALL.top - 0.6, (1 - smoothstep(4.5, 7.5, Math.abs(along))) * smoothstep(1.5, 4.5, out) * (1 - smoothstep(16, 28, out)));
+  const pool = Math.hypot(along * 0.92, out + 7);
+  return lerp(h, Math.min(h, -2.7), (1 - smoothstep(8.5, 14.5, pool)) * (1 - smoothstep(0.5, 2.5, out)));
+}
+
 // flat courtyards for the ruins
 const PADS = STOPS.map(s => {
   const p = stopPosition(s);
@@ -31,7 +50,7 @@ const PADS = STOPS.map(s => {
 
 export function heightAt(x, z) {
   let h = baseHeight(x, z);
-  h = lerp(h, -2.4, riverAmount(x, z));
+  h = carveFall(lerp(h, -2.4, riverAmount(x, z)), x, z);
   for (const p of PADS) {
     const d = Math.hypot(x - p.x, z - p.z);
     if (d < p.radius + 7) h = lerp(h, p.h, 1 - smoothstep(p.radius, p.radius + 7, d));
@@ -249,74 +268,146 @@ export function createWater(uniforms, heights) {
 }
 
 export function createWaterfall(uniforms) {
-  // where the river enters the valley
-  let z0 = 70;
-  while (Math.hypot(riverX(z0), z0) < 80) z0 += 0.25;
-  const x0 = riverX(z0);
-  const dir = new THREE.Vector3(x0, 0, z0).normalize();
-  const topPt = dir.clone().multiplyScalar(90);
-  const top = heightAt(topPt.x, topPt.z) + 0.5;
-  const bottom = WORLD.waterLevel - 0.2;
-  const H = top - bottom;
+  const { dir, side, top, x, z } = FALL, bottom = WORLD.waterLevel - 0.3, H = top - bottom;
+  const group = new THREE.Group();
+  group.name = 'waterfall';
+  // local space: x = along the cliff, y = up, z = out towards the valley
+  group.position.set(x, 0, z);
+  group.rotation.y = Math.atan2(-dir.x, -dir.z);
 
-  const geo = new THREE.PlaneGeometry(7.5, H, 1, 24);
-  const mat = new THREE.ShaderMaterial({
-    transparent: true, fog: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 } }]),
-    vertexShader: /* glsl */`
-      #include <fog_pars_vertex>
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        vec3 p = position;
-        p.z += sin(uv.y * 3.14159) * -1.2; // slight bulge outward
-        vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
-        gl_Position = projectionMatrix * mvPosition;
-        #include <fog_vertex>
-      }`,
-    fragmentShader: /* glsl */`
-      #include <fog_pars_fragment>
-      uniform float uTime; uniform sampler2D tDetail; varying vec2 vUv;
-      void main() {
-        float y = 1.0 - vUv.y, fall = y * y * 0.55 + y * 0.45;       // water speeds up as it drops
-        float a = texture2D(tDetail, vec2(vUv.x * 0.9, -fall * 0.35 + uTime * 0.16)).z;
-        float b = texture2D(tDetail, vec2(vUv.x * 2.3 + 0.3, -fall * 0.8 + uTime * 0.31)).z;
-        float streak = smoothstep(0.30, 0.85, a * 0.55 + b * 0.45 + y * 0.16);
-        vec3 col = mix(vec3(0.16, 0.27, 0.27), vec3(0.88, 0.93, 0.94), streak);
-        col = mix(col, vec3(0.95), smoothstep(0.16, 0.0, vUv.y) * 0.8);
-        float edge = smoothstep(0.0, 0.16, vUv.x + (b - 0.5) * 0.22) * smoothstep(1.0, 0.84, vUv.x + (a - 0.5) * 0.22);
-        gl_FragColor = vec4(col, (0.35 + streak * 0.6) * edge);
+  const noise = { value: surfaceUniforms.uDetail.value }, all = [];
+  const make = (opts, vertex, fragment) => {
+    const u = { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uTime: { value: 0 }, uNight: { value: 0 }, tDetail: noise, ...opts };
+    uniforms.push(u); all.push(u);
+    return new THREE.ShaderMaterial({
+      transparent: true, fog: true, depthWrite: false, side: THREE.DoubleSide, uniforms: u,
+      vertexShader: '#include <fog_pars_vertex>\nuniform float uTime; varying vec2 vUv; varying float vSeed;\n' + vertex,
+      fragmentShader: '#include <fog_pars_fragment>\nuniform float uTime; uniform float uNight; uniform sampler2D tDetail; varying vec2 vUv; varying float vSeed;\n' + fragment + /* glsl */`
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
-        #include <fog_fragment>
+        // bright water shines through the haze better than the forest does
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, (1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth)) * 0.35);
       }`,
-  });
-  uniforms.push(mat.uniforms);
-  const mesh = new THREE.Mesh(geo, mat);
-  mat.uniforms.tDetail = surfaceUniforms.uDetail;
-  const base = dir.clone().multiplyScalar(80.5);
-  mesh.position.set(base.x, bottom + H / 2, base.z);
-  mesh.lookAt(0, bottom + H / 2, 0);
-  mesh.name = 'waterfall';
+    });
+  };
 
-  // rocky cliff behind and around the falling water
-  const group = new THREE.Group();
-  group.add(mesh);
-  const side = new THREE.Vector3(-dir.z, 0, dir.x);
+  // ---- the falling water: over the lip, onto a ledge, then down into the pool ----
+  const LEDGE = 0.46;
+  const profile = [[-7, 1.01], [-2.5, 1.0], [-0.6, 0.985], [0.3, 0.93], [0.7, 0.82], [0.95, 0.66], [1.05, LEDGE + 0.03], [1.9, LEDGE], [2.6, LEDGE - 0.035], [3.1, 0.34], [3.35, 0.18], [3.45, 0.0]];
+  const curve = new THREE.CatmullRomCurve3(profile.map(([out, h]) => new THREE.Vector3(0, bottom + h * H, out)), false, 'centripetal');
+  const sheet = (wTop, wBottom, push) => {
+    const NX = 28, NY = 72, g = new THREE.PlaneGeometry(1, 1, NX, NY), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i) + 0.5, s = 1 - (p.getY(i) + 0.5), c = curve.getPoint(s);
+      const w = lerp(wTop, wBottom, smoothstep(0.15, 0.75, s));
+      const bulge = Math.sin(u * 9 + 1) * 0.35 + Math.sin(u * 23) * 0.14;
+      p.setXYZ(i, (u - 0.5) * w, c.y, c.z + push + bulge * smoothstep(0.1, 0.4, s));
+      g.attributes.uv.setXY(i, u, 1 - s);
+    }
+    return g;
+  };
+  const water = (scale, solid, speed) => make({ uLook: { value: new THREE.Vector3(scale, solid, speed) } }, /* glsl */`
+    void main() {
+      vUv = uv; vSeed = 0.0;
+      vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+      gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>`+ '\n}', /* glsl */`
+      uniform vec3 uLook;
+      void main() {
+        float y = 1.0 - vUv.y, fall = y * 0.55 + y * y * 0.55;                 // speeds up as it drops
+        float t = uTime * uLook.z;
+        float a = texture2D(tDetail, vec2(vUv.x * 1.6 * uLook.x, -fall * 0.55 + t * 0.20)).z;
+        float b = texture2D(tDetail, vec2(vUv.x * 4.6 * uLook.x + 0.3, -fall * 0.9 + t * 0.34)).z;
+        float c = texture2D(tDetail, vec2(vUv.x * 11.0 * uLook.x + 0.7, -fall * 1.5 + t * 0.55)).z;
+        float n = a * 0.42 + b * 0.36 + c * 0.22;
+        float hit = exp(-pow((vUv.y - ${LEDGE.toFixed(2)} + 0.10) * 9.0, 2.0)) + smoothstep(0.24, 0.0, vUv.y);   // white where it strikes rock or pool
+        float streak = smoothstep(0.45, 0.74, n + hit * 0.13 + y * 0.03);
+        vec3 col = mix(vec3(0.05, 0.15, 0.17), vec3(0.24, 0.42, 0.45), smoothstep(0.22, 0.5, n));
+        col = mix(col, vec3(0.74, 0.80, 0.82) * (0.80 + 0.35 * c), streak);
+        float edge = smoothstep(0.0, 0.10, vUv.x + (b - 0.5) * 0.16) * smoothstep(1.0, 0.90, vUv.x + (a - 0.5) * 0.16);
+        float alpha = mix(uLook.y, 1.0, streak) * edge * smoothstep(0.0, 0.12, y);
+        alpha *= mix(1.0, smoothstep(0.30, 0.52, n + hit * 0.25), 1.0 - uLook.y);
+        col *= mix(vec3(1.0), vec3(0.16, 0.23, 0.36), uNight);
+        gl_FragColor = vec4(col, alpha);`);
+  const back = new THREE.Mesh(sheet(12, 15.5, 0), water(1, 0.86, 1));
+  const front = new THREE.Mesh(sheet(11, 15, 0.55), water(1.37, 0.0, 1.35));   // loose strands in front give it depth
+  back.renderOrder = 1; front.renderOrder = 2;
+  group.add(back, front);
+
+  // ---- foam spreading over the pool ----
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(12, 48).rotateX(-Math.PI / 2), make({}, /* glsl */`
+    void main() {
+      vUv = position.xz; vSeed = 0.0;
+      vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+      gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+    }`, /* glsl */`
+      void main() {
+        float d = length(vec2(max(abs(vUv.x) - 6.0, 0.0), vUv.y));             // distance from the line where the water lands
+        vec2 flow = vec2(vUv.x * 0.10, vUv.y * 0.10 - uTime * 0.09);
+        float n = texture2D(tDetail, flow).z * 0.6 + texture2D(tDetail, flow * 2.7 + 0.4).z * 0.4;
+        float rings = 0.5 + 0.5 * sin(d * 3.2 - uTime * 4.0 + n * 5.0);
+        float foam = smoothstep(0.80, 0.42, d / 9.0 + (1.0 - n) * 0.85) + rings * 0.10 * smoothstep(9.0, 3.0, d);
+        gl_FragColor = vec4(vec3(0.66, 0.73, 0.73) * mix(vec3(1.0), vec3(0.16, 0.23, 0.36), uNight), clamp(foam, 0.0, 0.94) * smoothstep(11.5, 7.0, length(vUv)));`));
+  pool.position.set(0, WORLD.waterLevel + 0.05, 3.4);
+  group.add(pool);
+
+  // ---- drifting spray: soft cards that always face the eye ----
+  const quad = new THREE.PlaneGeometry(1, 1), cloud = new THREE.InstancedBufferGeometry(), r = rng(9), seeds = [];
+  cloud.index = quad.index; cloud.attributes.position = quad.attributes.position; cloud.attributes.uv = quad.attributes.uv;
+  const N = 34;
+  for (let i = 0; i < N; i++) { const high = i % 4 === 3; seeds.push((r() - 0.5) * (high ? 11 : 16), high ? bottom + LEDGE * H : WORLD.waterLevel, (high ? 2.2 : 3.6) + r() * (high ? 1 : 3.4), r()); }
+  cloud.setAttribute('aSpot', new THREE.InstancedBufferAttribute(new Float32Array(seeds), 4));
+  const spray = new THREE.Mesh(cloud, make({}, /* glsl */`
+    attribute vec4 aSpot;
+    void main() {
+      float life = fract(uTime * (0.10 + aSpot.w * 0.06) + aSpot.w * 7.0);
+      vUv = uv; vSeed = life;
+      vec4 mvPosition = modelViewMatrix * vec4(aSpot.xyz + vec3(sin(aSpot.w * 40.0 + uTime * 0.3) * 0.8, life * 4.6 - 0.2, life * 3.0), 1.0);
+      mvPosition.xy += position.xy * mix(2.6, 7.5, life);
+      gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+    }`, /* glsl */`
+      void main() {
+        float d = length(vUv - 0.5) * 2.0;
+        float n = texture2D(tDetail, vUv * 0.35 + vec2(vSeed * 0.2, -uTime * 0.03)).z;
+        float a = smoothstep(1.0, 0.0, d + (0.5 - n) * 0.7) * sin(vSeed * 3.1416) * 0.13;
+        gl_FragColor = vec4(vec3(0.62, 0.67, 0.68) * mix(vec3(1.0), vec3(0.17, 0.24, 0.38), uNight), a);`));
+  spray.frustumCulled = false; spray.renderOrder = 3;
+  group.add(spray);
+
+  // ---- a faint rainbow in the spray, by day ----
+  const bow = new THREE.Mesh(new THREE.RingGeometry(6.4, 7.8, 64, 1, 0, Math.PI), make({}, /* glsl */`
+    void main() {
+      vUv = position.xy; vSeed = 0.0;
+      vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+      gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+    }`, /* glsl */`
+      void main() {
+        float k = (length(vUv) - 6.4) / 1.4;                                   // violet inside, red outside
+        vec3 col = clamp(abs(fract(vec3(0.80 - k * 0.80) + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+        float a = smoothstep(0.0, 0.25, k) * smoothstep(1.0, 0.75, k) * smoothstep(0.0, 3.0, vUv.y) * 0.15 * (1.0 - uNight);
+        gl_FragColor = vec4(mix(col, vec3(1.0), 0.25), a);`));
+  bow.position.set(2.5, WORLD.waterLevel - 0.5, 7.5); bow.renderOrder = 4;
+  group.add(bow);
+
+  // ---- cliff rocks that frame the water without standing in front of it ----
   const rockMat = addSurface(new THREE.MeshStandardMaterial({ color: 0x8f8a7c }), { layer: 'rock', repeat: 0.16, keep: 0.2, bump: 1.4, moss: 0.8 });
-  const rocks = [
-    [-7.5, 0.25, 4.6], [7.5, 0.25, 4.6], [-6, 0.62, 4.2], [6.2, 0.6, 4.4], [-3.2, 1.0, 3.6], [3.4, 0.98, 3.6],
-    [0, 0.0, 3.5], [-4, 0.0, 4.0], [4, 0.0, 4.0], [0, 1.08, 3.2], [-9.5, 0.7, 3.4], [9.5, 0.7, 3.4],
+  const rocks = [ // along, height (0 pool .. 1 lip), out, size
+    [-10.2, 0.05, 1.5, 4.2], [10.4, 0.05, 1.3, 4.4], [-10.6, 0.36, 0.2, 4.4], [10.8, 0.34, 0.2, 4.6], [-9.4, 0.68, -0.8, 4.0], [9.6, 0.70, -0.9, 4.2],
+    [-8.4, 0.98, -2.2, 3.2], [8.6, 0.97, -2.2, 3.4], [-14.5, 0.22, 0.0, 5.2], [14.8, 0.25, -0.2, 5.4], [-14.2, 0.66, -1.6, 5.0], [14.2, 0.64, -1.4, 5.0],
+    [0, 0.58, -5.6, 5.2], [-5, 0.60, -5.0, 4.6], [5, 0.60, -5.0, 4.6], [-4.6, 0.20, -3.6, 4.6], [4.6, 0.20, -3.6, 4.6], [0, 0.14, -3.6, 4.6],
+    [-8.6, -0.02, 6.6, 1.7], [9.0, -0.02, 6.2, 1.9], [-3.6, 0.45, 2.0, 1.25], [-2.3, 0.445, 2.3, 0.6],
   ];
-  rocks.forEach(([sx, hy, r], i) => {
-    const m = new THREE.Mesh(lumpy(r * 1.1, 4, i * 5 + 2, 0.3), rockMat);
-    m.scale.y = 1.25;
-    const depth = Math.abs(sx) < 2 ? 3.2 : 1.6;
-    m.position.copy(base).addScaledVector(side, sx).addScaledVector(dir, depth);
-    m.position.y = bottom + hy * H;
+  rocks.forEach(([a, h, out, size], i) => {
+    const m = new THREE.Mesh(lumpy(size, size > 3 ? 4 : 3, i * 5 + 2, 0.3), rockMat);
+    m.scale.y = 1.2;
+    m.position.set(a, bottom + h * H, out);
     m.rotation.set(i, i * 1.3, 0);
     m.castShadow = m.receiveShadow = true;
     group.add(m);
   });
-  return { mesh: group, waterMesh: mesh, foot: new THREE.Vector3(base.x, WORLD.waterLevel, base.z).addScaledVector(dir, -1.5) };
+  group.updateMatrixWorld(true);
+  return { mesh: group, waterMesh: back, foot: group.localToWorld(new THREE.Vector3(0, WORLD.waterLevel, 4.2)), side: side.clone() };
 }

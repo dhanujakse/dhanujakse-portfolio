@@ -320,6 +320,7 @@ function watchtower(stop, gltf, glows) {
   }
   // beacon
   const b = new THREE.Group(); b.position.copy(top); g.add(b);
+  if (!gltf) b.position.z -= 0.7; // the fire burns behind the peacock and lights its fan
   b.add(mesh(cyl(0.95, 0.55, 0.8, 8), M.metal, { p: [0, 0.4, 0] }));
   const fire = flame(2.0, 3.0, glows, 0.2); fire.position.set(0, 0.6, 0);
   b.add(fire);
@@ -328,7 +329,7 @@ function watchtower(stop, gltf, glows) {
     const k = 0.25 + Math.min(level, 1.4) * 0.75;
     fire.scale.set(k * (1 + Math.sin(t * 12) * 0.08), k * (1 + Math.sin(t * 8.7) * 0.18), k * (1 + Math.cos(t * 10) * 0.08));
   }];
-  return { group: g, perch: new THREE.Vector3(top.x + 0.95, top.y + 0.85, top.z + 0.15), focusY: stop.cam.focusY, updates };
+  return { group: g, perch: gltf ? new THREE.Vector3(top.x + 0.95, top.y + 0.85, top.z + 0.15) : new THREE.Vector3(0, 16.6, 1.45), focusY: stop.cam.focusY, updates };
 }
 
 // ---------- 7. Relic Vault ----------

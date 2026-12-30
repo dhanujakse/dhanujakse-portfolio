@@ -12,7 +12,7 @@ import { ScenePass } from './scenepass.js';
 import { createReflection } from './reflection.js';
 import { installSoftShadows } from './world/surface.js';
 import { createDirector } from './director.js';
-import { createUI, loader } from './ui.js?v=4';
+import { createUI, loader } from './ui.js?v=5';
 import { createAudio } from './audio.js';
 import { damp, prefersReducedMotion, isMobile } from './util.js';
 
@@ -58,7 +58,7 @@ async function boot() {
   await new Promise(r => setTimeout(r, 30));
   const env = createEnvironment(scene, renderer);
   const world = await createWorld(scene, p => ld.progress(0.1 + p * 0.6, 'Looking for ancient relics…'), quality);
-  ld.progress(0.75, 'Waking the bird…');
+  ld.progress(0.75, 'Waking the peacock…');
 
   const bird = createBird();
   scene.add(bird.object);
@@ -265,6 +265,7 @@ async function boot() {
     world.update(t, dt, fx);
     director.update(dt, t);
     fx.update(dt, t, bird.object.position, night);
+    audio.fall(camera.position.distanceTo(world.waterfallFoot));
     ui.updateMap(bird.object.position);
   }
   // test helper: fast-forward the world without waiting for real time

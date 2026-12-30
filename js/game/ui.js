@@ -31,7 +31,7 @@ const R = {
         ${link(PROFILE.github, 'GitHub')}
         <a class="btn" href="classic.html">Classic portfolio</a>
       </div>
-      <p class="tip">Use the arrows below (or ← → keys) to follow the bird through the ruins.</p>`;
+      <p class="tip">Use the arrows below (or ← → keys) to follow the peacock through the ruins.</p>`;
   },
   education(c) {
     return `

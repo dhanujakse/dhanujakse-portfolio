@@ -24,6 +24,7 @@ function arrayTexture(size, srgb) {
 
 export const surfaceMaps = { uAlbedo: { value: null }, uNormals: { value: null } };
 export const foliageMap = new THREE.Texture();
+export const peacockMap = new THREE.Texture(); // eye feather, fishtail feather, flight feather, barred wing feathers
 
 async function image(name, tries = 2) {
   for (let i = 0; i < tries; i++) {
@@ -42,13 +43,13 @@ export async function loadTextures(quality, onProgress = () => {}) {
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   let done = 0;
-  const total = LAYERS.length * 2 + 1, step = v => { onProgress(++done / total); return v; };
+  const total = LAYERS.length * 2 + 2, step = v => { onProgress(++done / total); return v; };
   const put = (tex, i, img, fallback) => {
     if (img) ctx.drawImage(img, 0, 0, size, size);
     else { ctx.fillStyle = fallback; ctx.fillRect(0, 0, size, size); }
     tex.image.data.set(ctx.getImageData(0, 0, size, size).data, i * size * size * 4);
   };
-  const leaves = image('foliage').then(step);
+  const leaves = image('foliage').then(step), plumes = image('peacock').then(step);
   await Promise.all(LAYERS.map(async (n, i) => {
     const [a, b] = await Promise.all([image(n).then(step), image(n + '_n').then(step)]);
     put(albedo, i, a, '#' + new THREE.Color(...MEAN[i]).getHexString());
@@ -57,9 +58,10 @@ export async function loadTextures(quality, onProgress = () => {}) {
   albedo.needsUpdate = normals.needsUpdate = true;
   surfaceMaps.uAlbedo.value = albedo; surfaceMaps.uNormals.value = normals;
 
-  const img = await leaves;
-  foliageMap.image = img || canvas;
-  foliageMap.colorSpace = THREE.SRGBColorSpace;
-  foliageMap.anisotropy = 4;
-  foliageMap.needsUpdate = true;
+  for (const [map, img] of [[foliageMap, await leaves], [peacockMap, await plumes]]) {
+    map.image = img || canvas;
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
+    map.needsUpdate = true;
+  }
 }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { M, FAMILY, mesh, box, cyl, lumpy, leafCard, ivy } from './shapes.js';
 import * as T from './trees.js';
 import { instance, normalizeModel } from './models.js';
-import { heightAt, riverDist, roadDist } from './terrain.js';
+import { FALL, heightAt, riverDist, roadDist } from './terrain.js';
 import { STOPS, stopPosition } from '../config.js';
 import { rng } from '../util.js';
 import { addSurface, addWind } from './surface.js';
@@ -91,6 +91,9 @@ function segDist(x, z, l) {
   const t = Math.max(0, Math.min(1, ((x - l.ax) * vx + (z - l.az) * vz) / (vx * vx + vz * vz)));
   return Math.hypot(x - (l.ax + vx * t), z - (l.az + vz * t));
 }
+// and leave an open view of the waterfall from the two ruins beside it, and from the opening shot
+const FALL_LINES = [...CAM_LINES.slice(1, 3).map(l => [l.bx, l.bz]), [2, 8]].map(([bx, bz]) => ({ ax: FALL.x, az: FALL.z, bx, bz }));
+const hidesFall = (x, z, w) => FALL_LINES.some(l => segDist(x, z, l) < w) || Math.hypot(x - FALL.x + FALL.dir.x * 8, z - FALL.z + FALL.dir.z * 8) < w + 8;
 const inCameraView = (x, z, w) => CAM_LINES.some(l => segDist(x, z, l) < w);
 
 function scatter({ count, seed, rMin = 6, rMax = 125, accept, spacing = 0, scale = [0.8, 1.3] }) {
@@ -175,12 +178,12 @@ export function createForest(loaded, quality = 1) {
     accept: (x, z, d, r) => {
       if (!dry(x, z, d, 6.5) || !offRoad(x, z, d, 6.5) || nearPad(x, z, 4) || inCameraView(x, z, 7)) return false;
       const dens = d < 30 ? 0.22 : d < 58 ? 0.45 : 1;
-      return r() < dens && heightAt(x, z) < 46;
+      return r() < dens && heightAt(x, z) < 46 && !hidesFall(x, z, 7);
     },
   });
   const palms = scatter({
     count: 70, seed: 12, rMin: 8, rMax: 75, spacing: 4,
-    accept: (x, z, d) => riverDist(x, z) > 5 && riverDist(x, z) < 14 && offRoad(x, z, d, 5) && !nearPad(x, z, 3) && !inCameraView(x, z, 6),
+    accept: (x, z, d) => riverDist(x, z) > 5 && riverDist(x, z) < 14 && offRoad(x, z, d, 5) && !nearPad(x, z, 3) && !inCameraView(x, z, 6) && !hidesFall(x, z, 7),
   });
   const bushes = scatter({
     count: q(360), seed: 13, rMin: 4, rMax: 110, spacing: 1.8, scale: [0.7, 1.5],

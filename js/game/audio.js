@@ -2,7 +2,7 @@
 // To use real recordings later, drop files in assets/audio/ and swap the functions below.
 
 export function createAudio() {
-  let ctx = null, master = null, on = false, ambienceStarted = false, chirpTimer = null;
+  let ctx = null, master = null, roar = null, on = false, ambienceStarted = false, chirpTimer = null;
 
   function ensure() {
     if (ctx) return true;
@@ -36,6 +36,13 @@ export function createAudio() {
     lfo.connect(lfoGain).connect(g.gain);
     src.connect(bp).connect(g).connect(master);
     src.start(); lfo.start();
+    // the waterfall: a deep, steady rush that grows as you come closer
+    const fall = ctx.createBufferSource();
+    fall.buffer = noiseBuffer(5); fall.loop = true;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100;
+    roar = ctx.createGain(); roar.gain.value = 0;
+    fall.connect(lp).connect(roar).connect(master);
+    fall.start();
     scheduleChirp();
   }
 
@@ -72,6 +79,10 @@ export function createAudio() {
       master.gain.cancelScheduledValues(ctx.currentTime);
       master.gain.linearRampToValueAtTime(on ? 0.8 : 0, ctx.currentTime + 0.6);
       return on;
+    },
+    // distance from the listener to the waterfall
+    fall(distance) {
+      if (on && roar) roar.gain.setTargetAtTime(0.42 * Math.min(1, Math.pow(16 / Math.max(distance, 16), 1.3)), ctx.currentTime, 0.4);
     },
     // soft chime when a ruin wakes (different note per ruin)
     chime(i = 0) {
